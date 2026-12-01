@@ -1,7 +1,20 @@
+import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
+import { fetchCurrentUser, type AuthenticatedUser } from '../../../lib/authApi'
+import { fetchClasses } from '../../../lib/classesApi'
 import { studentDashboardStats, studentUpcomingExams } from './StudentDashboardPage.logic'
 
 export function StudentDashboardPage() {
+  const [user, setUser] = useState<AuthenticatedUser>()
+  const [classCount, setClassCount] = useState<number>()
+
+  useEffect(() => {
+    void Promise.all([fetchCurrentUser(), fetchClasses()]).then(([currentUser, classes]) => {
+      setUser(currentUser)
+      setClassCount(classes.length)
+    }).catch(() => undefined)
+  }, [])
+
   return (
     <div className="student-layout">
       <aside className="student-sidebar">
@@ -26,12 +39,12 @@ export function StudentDashboardPage() {
 
       <main className="student-main">
         <header className="student-header">
-          <h1>Hi, Maria</h1>
+          <h1>{user ? `Hi, ${user.firstName}` : 'Hi'}</h1>
           <p>Your exams and grades at a glance.</p>
         </header>
 
         <section className="student-stats">
-          {studentDashboardStats.map((stat) => (
+          {studentDashboardStats(classCount).map((stat) => (
             <div className="student-stat-card" key={stat.label}>
               <span>{stat.label}</span>
               <strong>{stat.value}</strong>
@@ -42,7 +55,7 @@ export function StudentDashboardPage() {
         <div className="student-content">
           <section className="student-panel" id="available-exams">
             <h3>Available exams</h3>
-
+            {classCount === 0 ? <p>You have no classes yet. Join a class with a code from your teacher to see exams here.</p> :
             <div className="student-table-wrapper">
               <table className="student-table">
                 <thead>
@@ -77,10 +90,10 @@ export function StudentDashboardPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div>}
           </section>
 
-          <section className="student-panel student-announcements" id="announcements">
+          {classCount !== 0 && <section className="student-panel student-announcements" id="announcements">
             <h3>Announcements</h3>
 
             <div className="student-announcement">
@@ -92,7 +105,7 @@ export function StudentDashboardPage() {
               <strong>Bring your student ID</strong>
               <p>Mr. Cruz · Yesterday</p>
             </div>
-          </section>
+          </section>}
         </div>
 
         <span className="student-signed-in">Signed in</span>

@@ -1,39 +1,33 @@
-import { useMemo, useState, type FormEvent } from 'react'
-import { starterClasses, type ClassDetails } from '../../../data/teacherClasses'
+import { useEffect, useMemo, useState } from 'react'
+import { addRosterStudent, fetchClassDetails, fetchRoster, removeRosterStudent, type ClassDetails, type RosterStudent } from '../../../lib/classesApi'
 
-export type Student = { name: string; id: string; enrollment: 'Enrolled'; account: 'Active' | 'Not verified'; performance: number }
+export type Student = RosterStudent
 
-export const initialRoster: Student[] = [
-  { name: 'Maria Santos', id: '2023-0141', enrollment: 'Enrolled', account: 'Active', performance: 88 },
-  { name: 'Juan dela Cruz', id: '2023-0152', enrollment: 'Enrolled', account: 'Active', performance: 74 },
-  { name: 'Ana Reyes', id: '2023-0167', enrollment: 'Enrolled', account: 'Active', performance: 91 },
-  { name: 'Carlo Mendoza', id: '2023-0173', enrollment: 'Enrolled', account: 'Active', performance: 67 },
-  { name: 'Bea Lim', id: '2023-0188', enrollment: 'Enrolled', account: 'Active', performance: 95 },
-  { name: 'Paolo Garcia', id: '2023-0194', enrollment: 'Enrolled', account: 'Not verified', performance: 58 },
-  { name: 'Isa Navarro', id: '2023-0203', enrollment: 'Enrolled', account: 'Active', performance: 82 },
-  { name: 'Miguel Tan', id: '2023-0219', enrollment: 'Enrolled', account: 'Active', performance: 79 },
-]
-
-export const classExams = [
-  { name: 'Midterm: Data Structures', when: 'Today, 10:00', status: 'Active' },
-  { name: 'Quiz 2: Arrays', when: 'Oct 10, 10:00', status: 'Closed' },
-]
-
-function initialClassForRoute(id: string | undefined, state: unknown): ClassDetails {
-  if (state && typeof state === 'object' && 'name' in state) return state as ClassDetails
-  return starterClasses.find((item) => item.id === id) ?? starterClasses[0]
-}
-
-export function useTeacherClassDetailPageLogic(classId: string | undefined, routeState: unknown) {
-  const classItem = initialClassForRoute(classId, routeState)
-  const [roster, setRoster] = useState(initialRoster)
+export function useTeacherClassDetailPageLogic(classId: string | undefined) {
+  const [classItem, setClassItem] = useState<ClassDetails>()
+  const [roster, setRoster] = useState<Student[]>([])
   const [search, setSearch] = useState('')
   const [showAddStudent, setShowAddStudent] = useState(false)
-  const [showImport, setShowImport] = useState(false)
   const [dark, setDark] = useState(() => window.localStorage.getItem('anticopia-theme') === 'dark')
   const [notice, setNotice] = useState('')
-  const [fileName, setFileName] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
   const visibleRoster = useMemo(() => roster.filter((student) => `${student.name} ${student.id}`.toLowerCase().includes(search.toLowerCase())), [roster, search])
+
+  useEffect(() => {
+    if (!classId) {
+      setError('Class not found.')
+      setLoading(false)
+      return
+    }
+    void Promise.all([fetchClassDetails(classId), fetchRoster(classId)]).then(([classDetails, students]) => {
+      setClassItem(classDetails)
+      setRoster(students)
+      setError('')
+    }).catch((failure: unknown) => {
+      setError(failure instanceof Error ? failure.message : 'Could not load this class.')
+    }).finally(() => setLoading(false))
+  }, [classId])
 
   function toggleTheme() {
     setDark((current) => {
@@ -42,23 +36,31 @@ export function useTeacherClassDetailPageLogic(classId: string | undefined, rout
       return next
     })
   }
-  function addStudent(identifier: string) {
-    const emailName = identifier.includes('@') ? identifier.split('@')[0].replace(/[._-]+/g, ' ') : ''
-    const name = emailName ? emailName.replace(/\b\w/g, (letter) => letter.toUpperCase()) : 'New student'
-    const id = identifier.includes('@') ? `NEW-${String(roster.length + 1).padStart(4, '0')}` : identifier
-    setRoster((current) => [...current, { name, id, enrollment: 'Enrolled', account: 'Not verified', performance: 0 }])
-    setNotice(`${name} was added to the class roster.`)
-    setShowAddStudent(false)
-  }
-  function importRoster(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setNotice(fileName ? `${fileName} is ready for roster import when backend support is added.` : 'Choose a roster file to continue.')
-    setShowImport(false)
-  }
-  function removeStudent(student: Student) {
-    setRoster((current) => current.filter((item) => item.id !== student.id))
-    setNotice(`${student.name} was removed from the roster.`)
+
+  async function addStudent(identifier: string) {
+    if (!classId) return
+    try {
+      const student = await addRosterStudent(classId, identifier)
+      setRoster((current) => [...current, student])
+      setNotice(`${student.name} was added to the class roster.`)
+      setError('')
+      setShowAddStudent(false)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Could not add this student.')
+    }
   }
 
-  return { classItem, roster, search, setSearch, showAddStudent, setShowAddStudent, showImport, setShowImport, dark, notice, setNotice, fileName, setFileName, visibleRoster, toggleTheme, addStudent, importRoster, removeStudent }
+  async function removeStudent(student: Student) {
+    if (!classId) return
+    try {
+      await removeRosterStudent(classId, student.id)
+      setRoster((current) => current.filter((item) => item.id !== student.id))
+      setNotice(`${student.name} was removed from the roster.`)
+      setError('')
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Could not remove this student.')
+    }
+  }
+
+  return { classItem, search, setSearch, showAddStudent, setShowAddStudent, dark, notice, error, loading, setNotice, visibleRoster, toggleTheme, addStudent, removeStudent }
 }

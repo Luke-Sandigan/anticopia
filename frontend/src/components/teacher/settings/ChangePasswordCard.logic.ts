@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { changeCurrentPassword } from '../../../lib/authApi'
 
 type PasswordErrors = { currentPassword?: string; newPassword?: string }
 
@@ -8,7 +9,7 @@ export function useChangePasswordCardLogic() {
   const [errors, setErrors] = useState<PasswordErrors>({})
   const [notice, setNotice] = useState('')
 
-  function updatePassword(event: FormEvent<HTMLFormElement>) {
+  async function updatePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors: PasswordErrors = {}
     if (!currentPassword) nextErrors.currentPassword = 'Enter your current password.'
@@ -17,9 +18,14 @@ export function useChangePasswordCardLogic() {
     else if (newPassword === currentPassword) nextErrors.newPassword = 'Choose a password different from your current one.'
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
-    setCurrentPassword('')
-    setNewPassword('')
-    setNotice('Password updated.')
+    try {
+      await changeCurrentPassword(currentPassword, newPassword)
+      setCurrentPassword('')
+      setNewPassword('')
+      setNotice('Password updated.')
+    } catch (failure) {
+      setNotice(failure instanceof Error ? failure.message : 'Could not update your password.')
+    }
   }
 
   function handleCurrentPasswordChange(value: string) {

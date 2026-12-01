@@ -1,3 +1,5 @@
+import { apiBaseUrl, authTokenKey } from './authApi'
+
 export type ClassDetails = {
   id: string
   name: string
@@ -5,7 +7,11 @@ export type ClassDetails = {
   subject: string
   term: string
   code: string
+  joinCode?: string | null
+  teacher?: { id: string; firstName: string; lastName: string; email: string } | null
 }
+
+export type ClassInput = Pick<ClassDetails, 'name' | 'section' | 'subject' | 'term'>
 
 export type RosterStudent = {
   id: string
@@ -15,11 +21,12 @@ export type RosterStudent = {
   performance: number
 }
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000/api').replace(/\/$/, '')
-
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = window.sessionStorage.getItem(authTokenKey)
+  if (!token) throw new Error('Your session has ended. Please sign in again.')
+
   const response = await fetch(`${apiBaseUrl}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...options?.headers },
     ...options,
   })
   if (!response.ok) {
@@ -27,6 +34,30 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     throw new Error(payload?.error ?? `Request failed (${response.status})`)
   }
   return response.status === 204 ? undefined as T : response.json() as Promise<T>
+}
+
+export async function fetchClasses() {
+  return (await request<{ classes: ClassDetails[] }>('/classes')).classes
+}
+
+export async function createClass(input: ClassInput) {
+  return (await request<{ class: ClassDetails }>('/classes', { method: 'POST', body: JSON.stringify(input) })).class
+}
+
+export async function updateClass(classId: string, input: ClassInput) {
+  return (await request<{ class: ClassDetails }>(`/classes/${encodeURIComponent(classId)}`, { method: 'PATCH', body: JSON.stringify(input) })).class
+}
+
+export async function archiveClass(classId: string) {
+  await request<void>(`/classes/${encodeURIComponent(classId)}`, { method: 'DELETE' })
+}
+
+export async function regenerateJoinCode(classId: string) {
+  return (await request<{ joinCode: string }>(`/classes/${encodeURIComponent(classId)}/join-code/regenerate`, { method: 'POST' })).joinCode
+}
+
+export async function joinClass(joinCode: string) {
+  return request<{ classId: string }>('/classes/join', { method: 'POST', body: JSON.stringify({ joinCode }) })
 }
 
 export async function fetchClassDetails(classId: string) {

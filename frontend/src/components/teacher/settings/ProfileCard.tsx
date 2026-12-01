@@ -1,17 +1,12 @@
 import { PrimaryButton } from '../../shared/Buttons'
 import { SettingsCard } from './SettingsCard'
-import type { Profile } from '../../../data/teacherSettings'
 import { useProfileCardLogic } from './ProfileCard.logic'
-
-type ProfileCardProps = {
-  initialProfile: Profile
-}
 
 const fieldClass = 'h-12 w-full rounded-xl border border-[#d5e0ec] bg-[#f4f8fc] px-4 text-sm text-[#102d4b] outline-none focus:border-[#2d76bf] focus:ring-4 focus:ring-[#2d76bf]/25'
 const labelClass = 'mb-2 block text-sm font-medium text-[#102d4b]'
 
-export function ProfileCard({ initialProfile }: ProfileCardProps) {
-  const { profile, errors, notice, saving, updateField, saveProfile } = useProfileCardLogic(initialProfile)
+export function ProfileCard() {
+  const { profile, errors, notice, saving, updateField, saveProfile } = useProfileCardLogic()
 
   return (
     <SettingsCard title="Profile">

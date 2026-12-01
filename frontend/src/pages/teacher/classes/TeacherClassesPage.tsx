@@ -5,7 +5,7 @@ import { useTeacherClassesPageLogic } from './TeacherClassesPage.logic'
 
 export function TeacherClassesPage() {
   const navigate = useNavigate()
-  const { classes, dialog, setDialog, editing, dark, notice, setNotice, toggleTheme, openCreate, openEdit, saveClass, regenerateCode, archiveClass, openClass } = useTeacherClassesPageLogic(navigate)
+  const { classes, dialog, setDialog, editing, dark, notice, error, loading, setNotice, toggleTheme, openCreate, openEdit, saveClass, regenerateCode, archiveClass, openClass, loadClasses } = useTeacherClassesPageLogic(navigate)
 
   return (
     <div className={`teacher-dashboard ${dark ? 'theme-dark' : ''}`}>
@@ -16,11 +16,13 @@ export function TeacherClassesPage() {
           <button type="button" className="class-button primary create-class-button" onClick={openCreate}>Create class</button>
         </header>
         {notice && <p className="class-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss notification">×</button></p>}
+        {error && <div className="class-notice" role="alert">{error}<button type="button" className="class-button secondary" onClick={() => void loadClasses()}>Try again</button></div>}
+        {loading ? <p role="status">Loading your classes…</p> :
         <section className="class-grid" aria-label="Your classes">
           {classes.map((item) => <article className="managed-class-card" key={item.id}>
             <h2>{item.name}</h2>
             <p>{item.section} · {item.subject} · {item.term}</p>
-            <div className="class-invite-row"><span className="class-code"><i />Code {item.code}</span><button type="button" className="generate-code" onClick={() => regenerateCode(item.id)}>Generate new</button></div>
+            <div className="class-invite-row"><span className="class-code"><i />{item.joinCode ? `Join code ${item.joinCode}` : 'No join code yet'}</span><button type="button" className="generate-code" onClick={() => void regenerateCode(item.id)}>{item.joinCode ? 'Generate new' : 'Generate join code'}</button></div>
             <div className="class-actions">
               <button type="button" className="class-button primary" onClick={() => openClass(item)}>Open</button>
               <button type="button" className="class-button secondary" onClick={() => openEdit(item)}>Edit</button>
@@ -29,7 +31,7 @@ export function TeacherClassesPage() {
           </article>)}
           {classes.length === 0 && <div className="empty-classes"><h2>No active classes</h2><p>Create a class to start sharing exams with your students.</p><button className="class-button primary" type="button" onClick={openCreate}>Create class</button></div>}
         </section>
-        <p className="placeholder-note">Sample class details for preview</p>
+        }
       </main>
       {dialog && <ClassDialog mode={dialog} initialClass={editing} onClose={() => setDialog(null)} onSave={saveClass} />}
     </div>

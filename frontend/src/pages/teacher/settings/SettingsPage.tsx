@@ -4,7 +4,6 @@ import { ChangePasswordCard } from '../../../components/teacher/settings/ChangeP
 import { MonitoringPreferencesCard } from '../../../components/teacher/settings/MonitoringPreferencesCard'
 import { NotificationPreferencesCard } from '../../../components/teacher/settings/NotificationPreferencesCard'
 import { ProfileCard } from '../../../components/teacher/settings/ProfileCard'
-import { initialProfile } from '../../../data/teacherSettings'
 import { useSettingsPageLogic } from './SettingsPage.logic'
 
 export function SettingsPage() {
@@ -19,7 +18,7 @@ export function SettingsPage() {
           <p className="mt-2 text-sm text-[#5f7690] dark:text-[#a3b7cf]">Manage your account.</p>
         </header>
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
-          <div className="lg:col-start-1 lg:row-start-1"><ProfileCard initialProfile={initialProfile} /></div>
+          <div className="lg:col-start-1 lg:row-start-1"><ProfileCard /></div>
           <div className="lg:col-start-2 lg:row-start-1"><ChangePasswordCard /></div>
           <div className="lg:col-start-1 lg:row-start-2"><NotificationPreferencesCard /></div>
           <div className="lg:col-start-2 lg:row-start-2"><MonitoringPreferencesCard /></div>

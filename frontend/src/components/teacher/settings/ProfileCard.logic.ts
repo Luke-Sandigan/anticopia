@@ -1,13 +1,23 @@
-import { useState, type FormEvent } from 'react'
-import type { Profile } from '../../../data/teacherSettings'
+import { useEffect, useState, type FormEvent } from 'react'
+import { fetchCurrentUser, updateCurrentUser } from '../../../lib/authApi'
+
+export type Profile = { firstName: string; lastName: string; email: string }
 
 type ProfileErrors = Partial<Record<keyof Profile, string>>
 
-export function useProfileCardLogic(initialProfile: Profile) {
-  const [profile, setProfile] = useState(initialProfile)
+export function useProfileCardLogic() {
+  const [profile, setProfile] = useState<Profile>({ firstName: '', lastName: '', email: '' })
   const [errors, setErrors] = useState<ProfileErrors>({})
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    void fetchCurrentUser().then((user) => {
+      setProfile({ firstName: user.firstName, lastName: user.lastName, email: user.email })
+    }).catch((failure: unknown) => {
+      setNotice(failure instanceof Error ? failure.message : 'Could not load your profile.')
+    })
+  }, [])
 
   function updateField(field: keyof Profile, value: string) {
     setProfile((current) => ({ ...current, [field]: value }))
@@ -15,7 +25,7 @@ export function useProfileCardLogic(initialProfile: Profile) {
     setNotice('')
   }
 
-  function saveProfile(event: FormEvent<HTMLFormElement>) {
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors: ProfileErrors = {}
     if (!profile.firstName.trim()) nextErrors.firstName = 'Enter your first name.'
@@ -24,11 +34,15 @@ export function useProfileCardLogic(initialProfile: Profile) {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
     setSaving(true)
-    window.setTimeout(() => {
-      setSaving(false)
+    try {
+      const user = await updateCurrentUser(profile)
+      setProfile({ firstName: user.firstName, lastName: user.lastName, email: user.email })
       setNotice('Profile updated.')
-      // TODO: call API to save the profile.
-    }, 500)
+    } catch (failure) {
+      setNotice(failure instanceof Error ? failure.message : 'Could not update your profile.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return { profile, errors, notice, saving, updateField, saveProfile }

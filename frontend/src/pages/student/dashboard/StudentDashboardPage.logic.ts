@@ -1,9 +1,11 @@
-export const studentDashboardStats = [
-  { label: 'Classes', value: '3' },
+export function studentDashboardStats(classCount?: number) {
+  return [
+  { label: 'Classes', value: classCount?.toString() ?? '—' },
   { label: 'Upcoming exams', value: '2' },
   { label: 'Pending submissions', value: '0' },
   { label: 'Latest grade', value: '88%' },
 ]
+}
 
 export const studentUpcomingExams = [
   { name: 'Midterm: Data Structures', when: 'Today, 10:00', status: 'Active' },

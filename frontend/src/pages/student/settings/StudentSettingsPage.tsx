@@ -1,7 +1,7 @@
 import { useStudentSettingsPageLogic } from './StudentSettingsPage.logic'
 
 export default function StudentSettingsPage() {
-  const { darkMode, setDarkMode, profile, notifications, passwords, setPasswords, message, setMessage, deviceMessage, navigation, updateProfile, updateNotification, handleSaveProfile, handlePasswordUpdate, handleDeviceCheck } = useStudentSettingsPageLogic();
+  const { darkMode, setDarkMode, profile, notifications, passwords, setPasswords, message, setMessage, deviceMessage, navigation, loading, updateProfile, updateNotification, handleSaveProfile, handlePasswordUpdate, handleDeviceCheck } = useStudentSettingsPageLogic();
 
   return (
     <div className={`student-settings-layout ${darkMode ? "dark-mode" : ""}`}>
@@ -99,9 +99,8 @@ export default function StudentSettingsPage() {
                   id="email"
                   type="email"
                   value={profile.email}
-                  onChange={(e) =>
-                    updateProfile("email", e.target.value)
-                  }
+                  readOnly
+                  aria-readonly="true"
                   required
                 />
               </div>
@@ -109,6 +108,7 @@ export default function StudentSettingsPage() {
               <button
                 type="submit"
                 className="student-settings-primary-button"
+                disabled={loading}
               >
                 Save changes
               </button>
@@ -180,9 +180,9 @@ export default function StudentSettingsPage() {
               <label className="student-settings-checkbox">
                 <input
                   type="checkbox"
-                  checked={notifications.examUpdates}
+                  checked={notifications.examUpdatesEmail}
                   onChange={() =>
-                    updateNotification("examUpdates")
+                    updateNotification("examUpdatesEmail")
                   }
                 />
                 <span>Email me about exam updates</span>
@@ -191,12 +191,12 @@ export default function StudentSettingsPage() {
               <label className="student-settings-checkbox">
                 <input
                   type="checkbox"
-                  checked={notifications.examReminders}
+                  checked={notifications.flaggedEventAlerts}
                   onChange={() =>
-                    updateNotification("examReminders")
+                    updateNotification("flaggedEventAlerts")
                   }
                 />
-                <span>Remind me before exams</span>
+                <span>Alert me about flagged events</span>
               </label>
 
             </div>
