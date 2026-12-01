@@ -603,96 +603,120 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 /* Student page styles: StudentDashboardPage.css */
 .student-layout {
+  --dashboard-surface: #fff;
+  --dashboard-border: #d2deeb;
+  --dashboard-text: #102d4b;
+  --dashboard-muted: #607994;
   display: flex;
   min-height: 100vh;
-  font-family: Arial, sans-serif;
-  color: #092b4e;
-  background: #eaf0f7;
+  font-family: inherit;
+  color: #102d4b;
+  background: #fff;
+  font-size: 13px;
 }
 
 /* Sidebar */
 .student-sidebar {
-  width: 220px;
+  width: 183px;
   flex-shrink: 0;
   background: white;
-  border-right: 1px solid #cfdaea;
+  border-right: 1px solid var(--dashboard-border);
   display: flex;
   flex-direction: column;
-  padding: 20px 12px;
+  padding: 12px 8px 14px;
   box-sizing: border-box;
 }
 
 .student-logo {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 22px;
-  margin: 0 0 28px;
-  color: #092b4e;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  margin: 0 0 14px;
+  color: var(--dashboard-text);
 }
 
 .student-logo img {
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  border-radius: 7px;
-  object-fit: cover;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  object-fit: contain;
 }
 
 .student-navigation {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 
 .student-navigation a {
-  padding: 12px;
-  color: #51749a;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  color: var(--dashboard-muted);
   text-decoration: none;
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: 7px;
+  font-size: inherit;
 }
 
 .student-navigation a:hover,
 .student-navigation .student-active {
-  background: #edf3fa;
-  color: #1763bf;
+  background: #f0f5fb;
+  color: var(--dashboard-text);
+  box-shadow: inset 2px 0 #2d76bf;
 }
 
 /* Bottom sidebar links */
 .student-sidebar-bottom {
   margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 12px;
-  font-size: 14px;
-  color: #51749a;
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  color: var(--dashboard-muted);
 }
 
 .student-sidebar-bottom a {
-  color: #51749a;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 7px;
+  color: var(--dashboard-muted);
   text-decoration: none;
+}
+
+.student-sidebar-bottom span {
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
 }
 
 /* Main dashboard */
 .student-main {
-  padding: 30px;
+  padding: 18px 16px 16px;
   flex: 1;
   min-width: 0;
   position: relative;
   box-sizing: border-box;
+  background: #fff;
 }
 
 .student-header h1 {
-  font-size: 26px;
-  font-weight: 500;
+  color: #102d4b;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -.035em;
   margin: 0 0 6px;
 }
 
 .student-header p {
-  color: #5277a0;
-  font-size: 14px;
+  color: #607994;
+  font-size: 12px;
   margin: 0;
 }
 
@@ -715,12 +739,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 .student-stat-card span {
-  font-size: 14px;
-  color: #51749a;
+  font-size: 12px;
+  color: #607994;
 }
 
 .student-stat-card strong {
-  font-size: 26px;
+  color: #102d4b;
+  font-size: 24px;
+  line-height: 1.1;
 }
 
 /* Exam table and announcements */
@@ -739,10 +765,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
   padding: 20px;
 }
 
+.student-panel h2,
 .student-panel h3 {
   margin: 0 0 20px;
-  font-size: 17px;
+  color: #102d4b;
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 700;
 }
+
+.student-dashboard-classes { margin-top: 16px; }
 
 .student-table-wrapper {
   overflow-x: auto;

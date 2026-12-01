@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { fetchCurrentUser, type AuthenticatedUser } from '../../../lib/authApi'
-import { fetchClasses } from '../../../lib/classesApi'
-import { studentDashboardStats, studentUpcomingExams } from './StudentDashboardPage.logic'
+import { fetchClasses, type ClassDetails } from '../../../lib/classesApi'
 
 export function StudentDashboardPage() {
   const [user, setUser] = useState<AuthenticatedUser>()
-  const [classCount, setClassCount] = useState<number>()
+  const [classes, setClasses] = useState<ClassDetails[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     void Promise.all([fetchCurrentUser(), fetchClasses()]).then(([currentUser, classes]) => {
       setUser(currentUser)
-      setClassCount(classes.length)
-    }).catch(() => undefined)
+      setClasses(classes)
+    }).catch((failure: unknown) => {
+      setError(failure instanceof Error ? failure.message : 'Could not load your classes.')
+    }).finally(() => setLoading(false))
   }, [])
 
   return (
@@ -39,76 +42,22 @@ export function StudentDashboardPage() {
 
       <main className="student-main">
         <header className="student-header">
-          <h1>{user ? `Hi, ${user.firstName}` : 'Hi'}</h1>
-          <p>Your exams and grades at a glance.</p>
+          <h1>{user ? `Welcome, ${user.firstName}` : 'Welcome'}</h1>
+          <p>Your enrolled classes at a glance.</p>
         </header>
 
-        <section className="student-stats">
-          {studentDashboardStats(classCount).map((stat) => (
-            <div className="student-stat-card" key={stat.label}>
-              <span>{stat.label}</span>
-              <strong>{stat.value}</strong>
-            </div>
-          ))}
+        <section className="student-panel student-dashboard-classes" aria-labelledby="student-classes-title">
+          <h2 id="student-classes-title">My classes</h2>
+          {error && <p role="alert">{error}</p>}
+          {loading ? <p role="status">Loading your classes…</p> : <div className="student-class-grid">
+            {classes.map((classItem) => <article className="student-class-card" key={classItem.id}>
+              <h3>{classItem.name}</h3>
+              <p>{classItem.code} · {classItem.section}</p>
+              <p>{classItem.teacher ? `${classItem.teacher.firstName} ${classItem.teacher.lastName}` : 'Teacher unavailable'}</p>
+            </article>)}
+            {classes.length === 0 && <div className="empty-classes"><h2>No classes yet</h2><p>Ask your teacher for a join code, then join your first class from My classes.</p><NavLink to="/student/classes" className="student-join-button">Go to My classes</NavLink></div>}
+          </div>}
         </section>
-
-        <div className="student-content">
-          <section className="student-panel" id="available-exams">
-            <h3>Available exams</h3>
-            {classCount === 0 ? <p>You have no classes yet. Join a class with a code from your teacher to see exams here.</p> :
-            <div className="student-table-wrapper">
-              <table className="student-table">
-                <thead>
-                  <tr>
-                    <th>Exam</th>
-                    <th>When</th>
-                    <th>Status</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {studentUpcomingExams.map((exam) => (
-                    <tr key={exam.name}>
-                      <td>{exam.name}</td>
-                      <td>{exam.when}</td>
-                      <td>
-                        <span className={`student-status ${exam.status.toLowerCase()}`}>
-                          ● {exam.status}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          className="student-view-button"
-                          type="button"
-                          disabled
-                          title="Exam details will be implemented in UI-15"
-                        >
-                          View
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>}
-          </section>
-
-          {classCount !== 0 && <section className="student-panel student-announcements" id="announcements">
-            <h3>Announcements</h3>
-
-            <div className="student-announcement">
-              <strong>Midterm moved to Room 204</strong>
-              <p>Hi, Rivera · Today</p>
-            </div>
-
-            <div className="student-announcement">
-              <strong>Bring your student ID</strong>
-              <p>Mr. Cruz · Yesterday</p>
-            </div>
-          </section>}
-        </div>
-
-        <span className="student-signed-in">Signed in</span>
       </main>
     </div>
   )
