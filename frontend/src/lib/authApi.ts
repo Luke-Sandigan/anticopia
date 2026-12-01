@@ -1,6 +1,6 @@
 import type { AccountRole } from '../components/auth/RoleTabs'
 
-export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000/api').replace(/\/$/, '')
+export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5001/api').replace(/\/$/, '')
 export const authTokenKey = 'anticopia-auth-token'
 
 type AuthResponse = {

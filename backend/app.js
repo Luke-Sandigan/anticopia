@@ -15,7 +15,7 @@ import { authenticate } from './services/auth.service.js';
 
 const app = express();
 
-const allowedOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173').split(',').map((origin) => origin.trim());
+const allowedOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173').split(',').map((origin) => origin.trim());
 
 app.use((request, response, next) => {
   const origin = request.get('origin');
