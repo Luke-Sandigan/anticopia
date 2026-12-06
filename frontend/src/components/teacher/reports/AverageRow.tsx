@@ -1,4 +1,4 @@
-import type { AssessmentAverage } from '../../../pages/teacher/reports/mockReportsData'
+import type { AssessmentAverage } from './reportTypes'
 import { ProgressBar } from './ProgressBar'
 
 type AverageRowProps = {

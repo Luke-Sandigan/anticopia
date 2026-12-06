@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { DistributionBucket } from '../../../pages/teacher/reports/mockReportsData'
+import type { DistributionBucket } from './reportTypes'
 
 export function useDistributionChartLogic(buckets: DistributionBucket[]) {
   const [animated, setAnimated] = useState(false)

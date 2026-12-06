@@ -1,3 +1,4 @@
+import * as attempts from '../controllers/examAttempt.controller.js';
 import { Router } from 'express';
 import { authenticate } from '../services/auth.service.js';
 import * as controller from '../controllers/exam.controller.js';
@@ -7,6 +8,10 @@ import { getExamSubmissions, releaseResults } from '../controllers/submission.co
 
 const router = Router();
 router.use(authenticate);
+router.post('/:examId/attempt', attempts.start);
+router.patch('/:examId/attempt', attempts.save);
+router.post('/:examId/submit', attempts.save);
+router.post('/:examId/events', attempts.recordEvent);
 router.get('/', controller.listExams);
 router.get('/:examId/submissions', getExamSubmissions);
 router.post('/:examId/release-results', releaseResults);

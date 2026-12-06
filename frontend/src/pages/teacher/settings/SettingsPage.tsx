@@ -1,5 +1,4 @@
 import { DashboardSidebar } from '../../../components/teacher/DashboardSidebar'
-import { AccountSecurityCard } from '../../../components/teacher/settings/AccountSecurityCard'
 import { ChangePasswordCard } from '../../../components/teacher/settings/ChangePasswordCard'
 import { MonitoringPreferencesCard } from '../../../components/teacher/settings/MonitoringPreferencesCard'
 import { NotificationPreferencesCard } from '../../../components/teacher/settings/NotificationPreferencesCard'
@@ -22,7 +21,6 @@ export function SettingsPage() {
           <div className="lg:col-start-2 lg:row-start-1"><ChangePasswordCard /></div>
           <div className="lg:col-start-1 lg:row-start-2"><NotificationPreferencesCard /></div>
           <div className="lg:col-start-2 lg:row-start-2"><MonitoringPreferencesCard /></div>
-          <div className="lg:col-start-1 lg:row-start-3"><AccountSecurityCard /></div>
         </div>
       </main>
     </div>

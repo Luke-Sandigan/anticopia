@@ -1,3 +1,5 @@
+import { CameraCheck } from '../../../components/student/CameraCheck'
+import { ProfilePhoto } from '../../../components/shared/ProfilePhoto'
 import { useStudentSettingsPageLogic } from './StudentSettingsPage.logic'
 
 export default function StudentSettingsPage() {
@@ -64,6 +66,7 @@ export default function StudentSettingsPage() {
           {/* PROFILE */}
           <section className="student-settings-card">
             <h2>Profile</h2>
+            <ProfilePhoto />
 
             <form onSubmit={handleSaveProfile}>
 
@@ -219,6 +222,7 @@ export default function StudentSettingsPage() {
               Run device check
             </button>
 
+            <CameraCheck />
             {deviceMessage && (
               <div
                 className="student-settings-device-result"

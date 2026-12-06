@@ -22,7 +22,7 @@ export async function getAttemptResults(request, response) {
     score: submission.percentage,
     totalScore: submission.totalScore,
     totalPoints: submission.totalPoints,
-    passed: submission.percentage >= 60,
+    passed: submission.percentage >= (submission.passingScore ?? 60),
     released: submission.released,
     answers: submission.answers
   });

@@ -1,3 +1,4 @@
+import { ProfilePhoto } from '../../shared/ProfilePhoto'
 import { PrimaryButton } from '../../shared/Buttons'
 import { SettingsCard } from './SettingsCard'
 import { useProfileCardLogic } from './ProfileCard.logic'
@@ -10,6 +11,7 @@ export function ProfileCard() {
 
   return (
     <SettingsCard title="Profile">
+      <ProfilePhoto />
       <form className="space-y-4" noValidate onSubmit={saveProfile}>
         <div>
           <label htmlFor="profile-first-name" className={labelClass}>First name</label>

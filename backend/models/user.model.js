@@ -8,6 +8,7 @@ const schema = new mongoose.Schema({
   employeeId: String, studentId: String, department: String,
   program: { type: String, default: '' },
   yearLevel: { type: String, default: '' },
+  photoBytes: { type: Buffer, select: false },
   photo: { type: String, default: null },
   contactInfo: { phone: { type: String, default: '' } },
   preferences: {

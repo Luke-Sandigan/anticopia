@@ -1,3 +1,5 @@
+import mongoose from 'mongoose';
+import { User } from './models/user.model.js';
 import meRoutes from './routes/me.routes.js';
 import attemptRoutes from './routes/attempt.routes.js';
 import studentRoutes from './routes/student.routes.js';
@@ -23,15 +25,35 @@ app.use((request, response, next) => {
     response.set('Access-Control-Allow-Origin', origin);
     response.set('Vary', 'Origin');
     response.set('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
-    response.set('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    response.set('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Consent-Confirmed');
   }
   if (request.method === 'OPTIONS') return response.sendStatus(204);
   return next();
 });
 
+// Local startup initializes indexes in server.js. Reuse the connection on warm functions.
+if (process.env.VERCEL) {
+  let connecting;
+  app.use(async (_request, _response, next) => {
+    if (mongoose.connection.readyState !== 1) {
+      connecting ??= mongoose.connect(process.env.MONGODB_URI, {
+        autoIndex: false, serverSelectionTimeoutMS: 10000, maxPoolSize: 5,
+      }).finally(() => { connecting = undefined; });
+      await connecting;
+    }
+    next();
+  });
+}
+
 app.use(express.json());
-app.use('/uploads', authenticate, (request, response, next) => {
+app.use('/uploads', authenticate, async (request, response, next) => {
   if (request.user.photo !== `uploads${request.path}`) return response.status(404).json({ error: 'Photo not found' });
+  const owner = await User.findOne({ id: request.user.id, photo: request.user.photo }).select('+photoBytes');
+  if (owner?.photoBytes) {
+    response.set('Cache-Control', 'private, no-store');
+    response.set('X-Content-Type-Options', 'nosniff');
+    return response.type(request.path.endsWith('.png') ? 'png' : 'jpeg').send(owner.photoBytes);
+  }
   return next();
 }, express.static(uploadDirectory, { dotfiles: 'deny', index: false, setHeaders(response) {
   response.set('X-Content-Type-Options', 'nosniff');

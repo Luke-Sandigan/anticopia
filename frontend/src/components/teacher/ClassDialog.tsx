@@ -1,4 +1,4 @@
-import type { ClassDetails } from '../../data/teacherClasses'
+import type { ClassDetails } from '../../lib/classesApi'
 import { useClassDialogLogic } from './ClassDialog.logic'
 
 type ClassDialogProps = {

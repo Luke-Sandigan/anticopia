@@ -1,4 +1,4 @@
-import { apiBaseUrl, authTokenKey } from './authApi'
+import { authenticatedRequest as request } from './authApi'
 
 export type ClassDetails = {
   id: string
@@ -21,20 +21,6 @@ export type RosterStudent = {
   performance: number
 }
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const token = window.sessionStorage.getItem(authTokenKey)
-  if (!token) throw new Error('Your session has ended. Please sign in again.')
-
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...options?.headers },
-    ...options,
-  })
-  if (!response.ok) {
-    const payload = await response.json().catch(() => null) as { error?: string } | null
-    throw new Error(payload?.error ?? `Request failed (${response.status})`)
-  }
-  return response.status === 204 ? undefined as T : response.json() as Promise<T>
-}
 
 export async function fetchClasses() {
   return (await request<{ classes: ClassDetails[] }>('/classes')).classes
