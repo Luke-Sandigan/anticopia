@@ -1,3 +1,4 @@
+import { authenticatedRequest } from '../../../lib/authApi'
 import { useEffect, useMemo, useState } from 'react'
 import { addRosterStudent, fetchClassDetails, fetchRoster, removeRosterStudent, type ClassDetails, type RosterStudent } from '../../../lib/classesApi'
 
@@ -15,11 +16,7 @@ export function useTeacherClassDetailPageLogic(classId: string | undefined) {
   const visibleRoster = useMemo(() => roster.filter((student) => `${student.name} ${student.id}`.toLowerCase().includes(search.toLowerCase())), [roster, search])
 
   useEffect(() => {
-    if (!classId) {
-      setError('Class not found.')
-      setLoading(false)
-      return
-    }
+    if (!classId) return
     void Promise.all([fetchClassDetails(classId), fetchRoster(classId)]).then(([classDetails, students]) => {
       setClassItem(classDetails)
       setRoster(students)
@@ -28,6 +25,19 @@ export function useTeacherClassDetailPageLogic(classId: string | undefined) {
       setError(failure instanceof Error ? failure.message : 'Could not load this class.')
     }).finally(() => setLoading(false))
   }, [classId])
+
+  async function importRoster(file: File) {
+    if (!classId) return
+    try {
+      const result = await authenticatedRequest<{ addedCount: number; skippedCount: number }>(
+        '/classes/' + encodeURIComponent(classId) + '/roster/import',
+        { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: await file.text() },
+      )
+      setRoster(await fetchRoster(classId))
+      setError('')
+      setNotice(result.addedCount + ' added, ' + result.skippedCount + ' already enrolled.')
+    } catch (failure) { setError(String(failure)) }
+  }
 
   function toggleTheme() {
     setDark((current) => {
@@ -62,5 +72,5 @@ export function useTeacherClassDetailPageLogic(classId: string | undefined) {
     }
   }
 
-  return { classItem, search, setSearch, showAddStudent, setShowAddStudent, dark, notice, error, loading, setNotice, visibleRoster, toggleTheme, addStudent, removeStudent }
+  return { importRoster, classItem, search, setSearch, showAddStudent, setShowAddStudent, dark, notice, error, loading, setNotice, visibleRoster, toggleTheme, addStudent, removeStudent }
 }

@@ -89,7 +89,7 @@ async function syncGrade(submission, exam) {
   if (!points) return null;
   return Grade.findOneAndUpdate(
     { examId: submission.examId, studentId: submission.studentId },
-    { $set: { percentage: percentage(submission, exam), released: Boolean(exam.resultsReleased) } },
+    { $setOnInsert: { percentage: percentage(submission, exam) }, $set: { released: Boolean(exam.resultsReleased) } },
     { new: true, upsert: true, runValidators: true },
   ).lean();
 }
@@ -140,6 +140,7 @@ export async function getSubmission(id, user) {
   return {
     submission: {
       ...studentSummary(submission, exam, null),
+      percentage: grade.percentage, passingScore: exam.passingScore,
       released: true,
       answers: submission.answers.map((answer) => answerView(answer, questions.get(answer.questionId), Boolean(exam.showCorrectAnswers))),
     },

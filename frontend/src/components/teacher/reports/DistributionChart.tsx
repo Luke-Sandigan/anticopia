@@ -1,4 +1,4 @@
-import type { DistributionBucket } from '../../../pages/teacher/reports/mockReportsData'
+import type { DistributionBucket } from './reportTypes'
 import { useDistributionChartLogic } from './DistributionChart.logic'
 
 type DistributionChartProps = {

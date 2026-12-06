@@ -1,55 +1,26 @@
-import { DashboardSidebar } from '../../../components/teacher/DashboardSidebar'
-import { AverageRow } from '../../../components/teacher/reports/AverageRow'
-import { DistributionChart } from '../../../components/teacher/reports/DistributionChart'
-import { ProgressBar } from '../../../components/teacher/reports/ProgressBar'
-import { ReportCard } from '../../../components/teacher/reports/ReportCard'
-import { SecondaryButton } from '../../../components/shared/Buttons'
-import { assessmentAverages, completion, distributionBuckets, reportTypes, useReportsPageLogic } from './ReportsPage.logic'
+import { Page, Resource, Selection } from '../../../lib/assessment'
+
+type Summary = { gradedSubmissions: number; average: number; passRate: number; highest: number; lowest: number }
+type Analytics = { summary: Summary; scoreDistribution: { label: string; count: number }[]; questions: { id: string; question: string; correctRate: number }[] }
+type Integrity = { summary: { totalFlags: number; studentsFlagged: number; byType: { type: string; count: number }[] } }
 
 export function ReportsPage() {
-  const { dark, notice, completionPercent, toggleTheme, prepareReport } = useReportsPageLogic()
-
-  return (
-    <div className={`teacher-dashboard !grid-cols-[240px_minmax(0,1fr)] max-[760px]:!grid-cols-1 ${dark ? 'theme-dark dark' : ''}`}>
-      <DashboardSidebar dark={dark} onToggleTheme={toggleTheme} />
-      <main className="dashboard-main min-w-0 px-5 py-8 sm:px-8 lg:px-10">
-        <header className="mb-8">
-          <h1 className="text-[30px] font-bold leading-tight tracking-[-0.04em] text-[#102d4b] dark:text-[#eaf2fb] sm:text-[32px]">Reports and analytics</h1>
-          <p className="mt-2 text-sm text-[#5f7690] dark:text-[#a3b7cf]">IT-201 Data Structures</p>
-        </header>
-        {notice && <p role="status" className="mb-5 text-sm text-[#376b4e]">{notice}</p>}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <ReportCard title="Average by assessment">
-            <div className="space-y-5">
-              {assessmentAverages.map((assessment) => <AverageRow key={assessment.id} assessment={assessment} />)}
-            </div>
-          </ReportCard>
-          <ReportCard title="Score distribution">
-            <DistributionChart buckets={distributionBuckets} />
-            <table className="sr-only">
-              <caption>Score distribution by bucket</caption>
-              <thead><tr><th scope="col">Score bucket</th><th scope="col">Students</th></tr></thead>
-              <tbody>{distributionBuckets.map((bucket) => <tr key={bucket.label}><th scope="row">{bucket.label}</th><td>{bucket.count}</td></tr>)}</tbody>
-            </table>
-          </ReportCard>
-          <ReportCard title="Completion">
-            <div>
-              <div className="mb-3 text-sm font-medium text-[#102d4b] dark:text-[#eaf2fb]">Submission rate</div>
-              <ProgressBar percent={completionPercent} label="Midterm submission rate" size="medium" />
-              <p className="mt-3 text-xs text-[#5f7690] dark:text-[#a3b7cf]">{completion.submitted} of {completion.total} students submitted the midterm.</p>
-            </div>
-          </ReportCard>
-          <ReportCard title="Export">
-            <div className="flex flex-wrap gap-3">
-              {reportTypes.map((reportType) => (
-                <SecondaryButton key={reportType} type="button" onClick={() => prepareReport(reportType)}>
-                  {reportType}
-                </SecondaryButton>
-              ))}
-            </div>
-          </ReportCard>
-        </div>
-      </main>
-    </div>
-  )
+  return <Page title="Reports">
+    <section className="dashboard-panel"><h2>Class performance</h2>
+      <Selection classes>{id => <Resource<{ trends: { id: string; title: string; summary: Summary }[] }> path={'/classes/' + id + '/analytics'}>
+        {data => <>{!data.trends.length && <p>No exams to report yet.</p>}{data.trends.map(item => <p key={item.id}>{item.title} · {item.summary.gradedSubmissions} graded · {item.summary.average}% average</p>)}</>}
+      </Resource>}</Selection>
+    </section>
+    <section className="dashboard-panel"><h2>Exam analysis</h2><Selection>{id => <>
+      <Resource<Analytics> path={'/exams/' + id + '/analytics'}>{data => <>
+        <p>{data.summary.gradedSubmissions} graded · Average {data.summary.average}% · Pass rate {data.summary.passRate}%</p>
+        {data.scoreDistribution.map(bucket => <p key={bucket.label}>{bucket.label}% <meter max={data.summary.gradedSubmissions || 1} value={bucket.count} /> {bucket.count}</p>)}
+        {data.questions.map(item => <p key={item.id}>{item.question} · {item.correctRate}% correct</p>)}
+      </>}</Resource>
+      <Resource<Integrity> path={'/exams/' + id + '/integrity-report'}>{({ summary }) => <>
+        <h2>Integrity report</h2><p>{summary.totalFlags} flags across {summary.studentsFlagged} graded students</p>
+        {summary.byType.map(item => <p key={item.type}>{item.type} · {item.count}</p>)}
+      </>}</Resource>
+    </>}</Selection></section>
+  </Page>
 }

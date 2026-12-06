@@ -18,7 +18,7 @@ export function getProfile(request, response) {
 export async function patchProfile(request, response) {
   if (
     request.user.role === 'student' &&
-    'email' in request.body
+    Object.hasOwn(request.body ?? {}, 'email')
   ) {
     const error = new Error(
       'Students cannot change their email address'

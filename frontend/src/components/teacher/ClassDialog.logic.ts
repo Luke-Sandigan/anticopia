@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type MouseEvent } from 'react'
-import type { ClassDetails } from '../../data/teacherClasses'
+import type { ClassDetails } from '../../lib/classesApi'
 
 export function useClassDialogLogic(initialClass: ClassDetails | undefined, onClose: () => void, onSave: (details: Omit<ClassDetails, 'id' | 'code'>) => void) {
   const [name, setName] = useState(initialClass?.name ?? '')

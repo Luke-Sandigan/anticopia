@@ -1,102 +1,38 @@
-import { DashboardSidebar } from '../../../components/teacher/DashboardSidebar'
-import { questionTypes, typeClass, useTeacherQuestionBankPageLogic } from './TeacherQuestionBankPage.logic'
-import type { QuestionType } from '../../../data/questionBank'
+import { useState } from 'react'
+import { Action, Page, Resource } from '../../../lib/assessment'
+
+type Question = { id: string; topic: string; text: string; points: number; options: string[]; correctAnswer?: string; type: string }
+
+function Editor({ item, refresh }: { item?: Question; refresh: () => void }) {
+  const [type, setType] = useState(item?.type ?? 'multiple_choice')
+  return <Action path={item ? '/questions/' + item.id : '/questions'} method={item ? 'PATCH' : 'POST'}
+    label={item ? 'Save changes' : 'Add question'} done={refresh}
+    body={fields => ({
+      type, topic: fields.get('topic'), text: fields.get('text'), points: Number(fields.get('points')),
+      options: type === 'multiple_choice' ? String(fields.get('options')).split('\n').map(value => value.trim()).filter(Boolean) : [],
+      correctAnswer: fields.get('answer') ?? undefined,
+    })}>
+    <input name="topic" placeholder="Topic" defaultValue={item?.topic} />
+    <textarea name="text" required placeholder="Question" defaultValue={item?.text} />
+    <select aria-label="Question type" value={type} onChange={event => setType(event.target.value)}>
+      <option value="multiple_choice">Multiple choice</option><option value="true_false">True / false</option><option value="essay">Essay</option>
+    </select>
+    {type === 'multiple_choice' && <><textarea name="options" required placeholder="One choice per line" defaultValue={item?.options.join('\n')} />
+      <input required name="answer" placeholder="Correct choice" defaultValue={item?.correctAnswer} /></>}
+    {type === 'true_false' && <select name="answer" defaultValue={item?.correctAnswer}><option>True</option><option>False</option></select>}
+    <label>Points <input type="number" name="points" min="0.01" step="any" required defaultValue={item?.points ?? 1} /></label>
+  </Action>
+}
 
 export function TeacherQuestionBankPage() {
-  const { questions, dark, notice, setNotice, newType, setNewType, newQuestion, setNewQuestion, newTopic, setNewTopic, newPoints, setNewPoints, newCorrectAnswer, setNewCorrectAnswer, randomizeChoices, setRandomizeChoices, toggleTheme, addQuestion, removeQuestion } = useTeacherQuestionBankPageLogic()
-
-  return (
-    <div className={`teacher-dashboard ${dark ? 'theme-dark' : ''}`}>
-      <DashboardSidebar dark={dark} onToggleTheme={toggleTheme} activePage="Question bank" />
-      <main className="dashboard-main classes-main">
-        <header className="classes-header">
-          <div>
-            <h1>Question bank</h1>
-            <p>Build questions by topic and preview the exam.</p>
-          </div>
-        </header>
-
-        {notice && <p className="class-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss notification">×</button></p>}
-
-        <div className="qbank-layout">
-          {/* Questions table panel */}
-          <section className="dashboard-panel qbank-panel" aria-label="Questions">
-            <div className="qbank-heading">
-              <h2>Questions</h2>
-              <button type="button" className="qbank-preview-btn">Preview as student</button>
-            </div>
-            <div className="table-scroll">
-              <table className="qbank-table">
-                <thead>
-                  <tr>
-                    <th>Topic</th>
-                    <th>Type</th>
-                    <th>Question</th>
-                    <th>Points</th>
-                    <th><span className="sr-only">Actions</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {questions.map((q) => (
-                    <tr key={q.id}>
-                      <td>{q.topic}</td>
-                      <td><span className={`qtype-badge ${typeClass(q.type)}`}><i />{q.type}</span></td>
-                      <td className="qbank-question-cell">{q.question}</td>
-                      <td>{q.points}</td>
-                      <td>
-                        <button type="button" className="table-action" onClick={() => removeQuestion(q.id)}>Remove</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {questions.length === 0 && <p className="no-roster-results">No questions yet. Add one from the panel on the right.</p>}
-            </div>
-          </section>
-
-          {/* New question form */}
-          <aside className="dashboard-panel qbank-form-panel" aria-label="New question">
-            <h2>New question</h2>
-            <form className="qbank-form" onSubmit={addQuestion}>
-              <label className="exam-field">
-                <span className="exam-field-label">Type</span>
-                <select value={newType} onChange={(e) => setNewType(e.target.value as QuestionType)}>
-                  {questionTypes.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
-              </label>
-
-              <label className="exam-field">
-                <span className="exam-field-label">Question</span>
-                <textarea rows={3} required value={newQuestion} onChange={(e) => setNewQuestion(e.target.value)} />
-              </label>
-
-              <label className="exam-field">
-                <span className="exam-field-label">Topic</span>
-                <input required value={newTopic} onChange={(e) => setNewTopic(e.target.value)} />
-              </label>
-
-              <label className="exam-field">
-                <span className="exam-field-label">Points</span>
-                <input type="number" min={1} required value={newPoints} onChange={(e) => setNewPoints(Number(e.target.value))} />
-              </label>
-
-              <label className="exam-field">
-                <span className="exam-field-label">Correct answer</span>
-                <input value={newCorrectAnswer} onChange={(e) => setNewCorrectAnswer(e.target.value)} />
-              </label>
-
-              <label className="exam-checkbox">
-                <input type="checkbox" checked={randomizeChoices} onChange={(e) => setRandomizeChoices(e.target.checked)} />
-                <span>Randomize answer choices</span>
-              </label>
-
-              <button type="submit" className="class-button primary qbank-add-btn">Add question</button>
-            </form>
-          </aside>
-        </div>
-
-        <p className="placeholder-note">Sample question data for preview</p>
-      </main>
-    </div>
-  )
+  return <Page title="Question bank"><Resource<{ questions: Question[] }> path="/questions">{({ questions }, refresh) => <>
+    <section className="dashboard-panel"><Editor refresh={refresh} /></section>
+    {!questions.length && <p>No questions yet.</p>}
+    {questions.map(item => <section className="dashboard-panel" key={item.id}>
+      <h2>{item.topic} · {item.points} pts</h2><p>{item.text}</p>
+      {item.options.map(option => <p key={option}>{option}</p>)}
+      <details><summary>Edit question</summary><Editor item={item} refresh={refresh} /></details>
+      <Action label="Delete question" method="DELETE" path={'/questions/' + item.id} done={refresh} confirm />
+    </section>)}
+  </>}</Resource></Page>
 }

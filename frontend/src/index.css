@@ -2998,3 +2998,31 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 }
 
+
+.assessment { color: var(--dashboard-text); }
+.assessment .dashboard-panel { margin: 16px 0; overflow-wrap: anywhere; }
+.assessment :is(form, fieldset) { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
+.assessment :is(input:not([type=checkbox],[type=radio]), select, textarea) { max-width: 100%; padding: 8px; background: var(--dashboard-surface); border: 1px solid var(--dashboard-border); border-radius: 6px; }
+.assessment :is(textarea, fieldset) { width: 100%; }
+.assessment :is(legend, p, h2) { margin-block: 8px; }
+.assessment button { padding: 8px 14px; color: white; background: #2367ac; border-radius: 7px; cursor: pointer; }
+.assessment button:disabled { opacity: .6; }
+.assessment a, .assessment summary { color: var(--dashboard-text); text-decoration: underline; cursor: pointer; }
+.assessment :is(td, th) { padding: 10px; text-align: left; }
+
+.exams-panel .table-scroll { position: relative; }
+.student-settings-main, .student-settings-grid > * { min-width: 0; }
+.student-settings-main input[type=file], .teacher-dashboard input[type=file] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin-block: 8px;
+  font-size: 14px;
+}
+.student-settings-main input::file-selector-button, .teacher-dashboard input::file-selector-button {
+  padding: 5px 10px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  margin-right: 8px;
+  cursor: pointer;
+}

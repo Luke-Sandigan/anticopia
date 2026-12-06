@@ -15,7 +15,7 @@ export function questionInput(body, existing) {
   const type = questionType(values.type);
   if (values.options !== undefined && !Array.isArray(values.options)) fail(400, 'options must be an array');
   if (type !== 'multiple_choice' && values.options?.length) fail(400, 'Only multiple choice questions have options');
-  let answer = values.correctAnswer;
+  let answer = type === 'essay' ? body.correctAnswer : values.correctAnswer;
   if (type === 'true_false' && typeof answer === 'boolean') answer = answer ? 'True' : 'False';
   const snapshot = { id: 'validation', type: labels[type], question: values.text, points: values.points,
     ...(values.topic !== undefined ? { topic: values.topic } : {}),

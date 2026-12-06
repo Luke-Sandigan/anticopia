@@ -153,3 +153,21 @@ test('BE-10 protects lists, marks, finalization, and release by teacher ownershi
   assert.equal((await request('PATCH', `/submissions/${submission.submissionId}/answers/${answerId}`, student.token, { score: 2 })).status, 403);
   assert.equal((await request('GET', '/exams/midterm-1/submissions?status=submitted', teacher.token)).status, 400);
 });
+
+test('students resume saved answers without keys and cannot resubmit or supply scores', async () => {
+  const path = '/exams/midterm-1';
+  assert.equal((await request('POST', path + '/attempt', teacher.token)).status, 403);
+  const started = await request('POST', path + '/attempt', student.token);
+  assert.equal(started.status, 200);
+  assert.ok(started.body.questions.every(question => !('correctAnswer' in question)));
+  const answers = { 'mcq-1': 'Array', 'tf-1': 'False', 'essay-1': 'Written answer' };
+  assert.equal((await request('PATCH', path + '/attempt', student.token, { answers })).status, 200);
+  const resumed = await request('POST', path + '/attempt', student.token);
+  assert.equal(resumed.body.expiresAt, started.body.expiresAt);
+  assert.deepEqual(resumed.body.answers, answers);
+  const submitted = await request('POST', path + '/submit', student.token, { answers, totalScore: 100 });
+  assert.equal(submitted.body.status, 'needs_grading');
+  const record = await Submission.findOne({ submissionId: submitted.body.id }).lean();
+  assert.equal(record.totalScore, 2);
+  assert.equal((await request('POST', path + '/submit', student.token, { answers })).status, 409);
+});

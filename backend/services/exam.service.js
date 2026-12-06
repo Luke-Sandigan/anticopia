@@ -102,7 +102,8 @@ export async function listExams(user, options) {
   if (options.classId) classes = [await accessibleClass(options.classId, user)];
   else {
     const ids = user.role === 'student' ? await Enrollment.distinct('classId', { userId: user.id, enrollment: 'Enrolled' }) : [];
-    classes = await Class.find(user.role === 'teacher' ? { teacherId: user.id } : { classId: { $in: ids } }).lean();
+    classes = await Class.find({ ...(user.role === 'teacher' ? { teacherId: user.id } : { classId: { $in: ids } }),
+      ...(options.includeArchived ? {} : { status: { $ne: 'archived' } }) }).lean();
   }
   const byId = new Map(classes.map((item) => [item.classId, item]));
   const now = new Date();
@@ -116,8 +117,16 @@ export async function listExams(user, options) {
     filter.published = true;
     if (options.status === 'draft') filter.examId = { $in: [] };
   }
-  return paginated(Exam, filter, options, { createdAt: -1, examId: 1 }, (item) => {
+  const result = await paginated(Exam, filter, options, { createdAt: -1, examId: 1 }, (item) => {
     const { questions, ...summary } = publicExam(item, byId.get(item.classId), user);
     return summary;
   });
+  if (user.role === 'student') {
+    const attempts = await Submission.find({
+      studentId: user.studentId, examId: { $in: result.items.map(item => item.id) },
+    }).select('examId status').lean();
+    const statuses = new Map(attempts.map(attempt => [attempt.examId, attempt.status]));
+    for (const item of result.items) item.attemptStatus = statuses.get(item.id) ?? null;
+  }
+  return result;
 }

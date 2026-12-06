@@ -1,7 +1,7 @@
 import multer from 'multer';
 import sharp from 'sharp';
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile, unlink } from 'node:fs/promises';
+import { unlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { User } from '../models/user.model.js';
@@ -11,7 +11,7 @@ import { fail } from './profile.service.js';
 export const uploadDirectory = fileURLToPath(new URL('../uploads/', import.meta.url));
 const parser = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 0, parts: 1 },
+  limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 0, parts: 2 },
   fileFilter(_request, file, callback) {
     if (!['image/jpeg', 'image/png'].includes(file.mimetype)) {
       const error = new Error('Photo must be JPEG or PNG');
@@ -54,16 +54,11 @@ export async function uploadPhoto(request, response) {
   }
   const name = `${randomUUID()}.${format === 'jpeg' ? 'jpg' : 'png'}`;
   const reference = `uploads/${name}`;
-  await mkdir(uploadDirectory, { recursive: true });
-  await writeFile(join(uploadDirectory, name), bytes, { flag: 'wx' });
-  let previous;
-  try {
-    previous = await User.findOneAndUpdate({ id: request.user.id }, { $set: { photo: reference } }).lean();
-    if (!previous) fail(404, 'Account not found');
-  } catch (error) {
-    await removePhoto(reference);
-    throw error;
-  }
-  await removePhoto(previous.photo);
+  if (bytes.length > 2 * 1024 * 1024) fail(400, 'Encoded photo exceeds 2 MB')
+  const previous = await User.findOneAndUpdate(
+    { id: request.user.id }, { $set: { photo: reference, photoBytes: bytes } },
+  ).lean();
+  if (!previous) fail(404, 'Account not found');
+  if (!process.env.VERCEL) await removePhoto(previous.photo);
   return response.json({ user: publicUser({ ...previous, photo: reference }) });
 }

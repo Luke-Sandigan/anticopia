@@ -7,3 +7,9 @@ SUBMISSIONS_GRADING.md
 GRADEBOOK.md 
 ANALYTICS.md 
 
+
+.env.*
+!.env.example
+.vercel/
+.venv/
+__pycache__/

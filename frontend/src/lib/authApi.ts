@@ -6,6 +6,7 @@ export const authTokenKey = 'anticopia-auth-token'
 export type AuthenticatedUser = {
   id: string
   role: AccountRole
+  photo?: string | null
   firstName: string
   lastName: string
   email: string
@@ -51,18 +52,35 @@ export function registerAccount(role: AccountRole, fields: FormData) {
   return submitAuth(`/register/${role}`, fields)
 }
 
-async function authenticatedRequest<T>(path: string, options?: RequestInit): Promise<T> {
+export async function authenticatedRequest<T>(path: string, options?: RequestInit): Promise<T> {
   const token = window.sessionStorage.getItem(authTokenKey)
+  if (!token) window.location.replace('/signin')
   if (!token) throw new Error('Your session has ended. Please sign in again.')
   const response = await fetch(`${apiBaseUrl}${path}`, {
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...options?.headers },
     ...options,
+    headers: { ...(options?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...options?.headers, Authorization: `Bearer ${token}` },
   })
   if (!response.ok) {
-    const payload = await response.json().catch(() => null) as { error?: string; details?: string[] } | null
-    throw new Error(payload?.details?.join('. ') || payload?.error || `Request failed (${response.status})`)
+    const body = await response.json().catch(() => null)
+    if (response.status === 401 && body?.error !== 'Current password is incorrect' && sessionStorage.getItem(authTokenKey) === token) {
+      sessionStorage.removeItem(authTokenKey)
+      window.location.replace('/signin')
+    }
+    throw new Error(body?.error || 'Request failed')
   }
-  return response.json() as Promise<T>
+  if (response.status === 204) return undefined as T
+  if (response.headers.get('content-type')?.includes('text/csv')) return response.blob() as Promise<T>
+  const data = await response.json()
+  if (data?.pagination?.page === 1 && data.pagination.totalPages > 1 && !/[?&]page=/.test(path)) {
+    const key = Object.keys(data).find(field => Array.isArray(data[field]))
+    if (key) {
+      for (let page = 2; page <= data.pagination.totalPages; page++) {
+        const next = await authenticatedRequest<Record<string, unknown[]>>(path + (path.includes('?') ? '&' : '?') + 'page=' + page, options)
+        data[key].push(...next[key])
+      }
+    }
+  }
+  return data as T
 }
 
 export async function fetchCurrentUser() {

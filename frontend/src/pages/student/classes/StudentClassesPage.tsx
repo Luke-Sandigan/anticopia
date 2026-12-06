@@ -10,16 +10,13 @@ export function StudentClassesPage() {
   const [loading, setLoading] = useState(true)
   const [joining, setJoining] = useState(false)
 
-  async function loadClasses() {
-    setLoading(true)
-    try {
-      setClasses(await fetchClasses())
+  function loadClasses() {
+    return fetchClasses().then(items => {
+      setClasses(items)
       setError('')
-    } catch (failure) {
+    }).catch((failure: unknown) => {
       setError(failure instanceof Error ? failure.message : 'Could not load your classes.')
-    } finally {
-      setLoading(false)
-    }
+    }).finally(() => setLoading(false))
   }
 
   useEffect(() => { void loadClasses() }, [])

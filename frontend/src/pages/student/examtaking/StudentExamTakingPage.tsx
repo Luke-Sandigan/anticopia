@@ -1,229 +1,80 @@
-import { NavLink } from 'react-router-dom'
-import { examQuestions, useStudentExamTakingPageLogic } from './StudentExamTakingPage.logic'
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { authenticatedRequest } from '../../../lib/authApi'
+import { Page, type Exam } from '../../../lib/assessment'
+
+type Attempt = Pick<Exam, 'title' | 'questions'> & { expiresAt: string; answers: Record<string, string>; detectTabSwitches: boolean }
 
 export function StudentExamTakingPage() {
-  const { currentQuestion, setCurrentQuestion, answers, timeLeft, activityEvents, submitted, showSubmitModal, current, formattedTime, answeredCount, selectAnswer, submitExam, confirmSubmission, cancelSubmission } = useStudentExamTakingPageLogic()
+  const [params] = useSearchParams()
+  const id = params.get('examId')
+  return <Page student title="Exam">{id ? <AttemptForm key={id} path={'/exams/' + encodeURIComponent(id)} /> : <p>Select an exam first.</p>}</Page>
+}
 
-  return (
-    <div className="student-layout">
-
-      {/* Student Sidebar */}
-      <aside className="student-sidebar">
-        <h2 className="student-logo"><img src="/anticopia-logo.png" alt="" />Anticopia</h2>
-
-        <nav className="student-navigation">
-          <NavLink to="/student/dashboard">
-            Dashboard
-          </NavLink>
-
-          <NavLink to="/student/classes">
-            My classes
-          </NavLink>
-
-          <NavLink
-            to="/student/exam-taking"
-            className="student-active"
-          >
-            Exams
-          </NavLink>
-
-          <NavLink to="/student/grades">My grades</NavLink>
-          <NavLink to="/student/exam-history">Exam history</NavLink>
-          <NavLink to="/student/settings">Settings</NavLink>
-        </nav>
-
-        <div className="student-sidebar-bottom">
-          <span>Light / dark</span>
-          <NavLink to="/signin">Sign out</NavLink>
-        </div>
-      </aside>
-
-      {/* Main Exam Content */}
-      <main className="student-main">
-
-        {/* Exam Header */}
-        <header className="exam-taking-header">
-          <h1>Midterm: Data Structures</h1>
-
-          <p>
-            Question {currentQuestion + 1} of {examQuestions.length}
-          </p>
-        </header>
-
-        <div className="exam-taking-content">
-
-          {/* Question Card */}
-          <section className="exam-question-card">
-            <h3>{current.question}</h3>
-
-            {/* Multiple Choice Answers */}
-            <div className="exam-options">
-              {current.options.map((option, index) => (
-                <label
-                  key={option}
-                  className={`exam-option ${
-                    answers[currentQuestion] === index
-                      ? 'selected'
-                      : ''
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name={`question-${currentQuestion}`}
-                    checked={
-                      answers[currentQuestion] === index
-                    }
-                    onChange={() => selectAnswer(index)}
-                    disabled={submitted || timeLeft === 0}
-                  />
-
-                  <span>{option}</span>
-                </label>
-              ))}
-            </div>
-
-            {/* Previous / Next Navigation */}
-            <div className="exam-question-footer">
-
-              <button
-                type="button"
-                className="exam-nav-button"
-                disabled={currentQuestion === 0}
-                onClick={() =>
-                  setCurrentQuestion(
-                    (previous) => previous - 1
-                  )
-                }
-              >
-                Previous
-              </button>
-
-              <button
-                type="button"
-                className="exam-nav-button"
-                disabled={
-                  currentQuestion === examQuestions.length - 1
-                }
-                onClick={() =>
-                  setCurrentQuestion(
-                    (previous) => previous + 1
-                  )
-                }
-              >
-                Next
-              </button>
-
-              <span>
-                {answers[currentQuestion] === null
-                  ? 'Not saved yet'
-                  : 'Answer selected'}
-              </span>
-            </div>
-          </section>
-
-          {/* Right Side Panel */}
-          <aside className="exam-taking-sidebar">
-
-            {/* Countdown Timer */}
-            <section className="exam-timer-card">
-              <h3>Time left</h3>
-
-              <strong>{formattedTime}</strong>
-            </section>
-
-            {/* Question Navigation */}
-            <section className="exam-questions-card">
-              <h3>Questions</h3>
-
-              <div className="exam-question-numbers">
-            {examQuestions.map((_, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    className={`exam-number-button ${
-                      currentQuestion === index
-                        ? 'current'
-                        : ''
-                    }`}
-                    onClick={() =>
-                      setCurrentQuestion(index)
-                    }
-                  >
-                    {index + 1}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* Submit Exam Button */}
-            <button
-              type="button"
-              className="exam-submit-button"
-              onClick={submitExam}
-              disabled={submitted || timeLeft === 0}
-            >
-              {submitted ? 'Submitted' : 'Submit exam'}
-            </button>
-
-            {/* Browser Activity Monitoring */}
-            <p className="exam-activity-count">
-              Activity events recorded: {activityEvents}
-            </p>
-
-          </aside>
-        </div>
-      </main>
-
-      {/* UI-17: Submission Confirmation Modal */}
-      {showSubmitModal && (
-        <div
-          className="submission-modal-overlay"
-          onClick={cancelSubmission}
-        >
-          <div
-            className="submission-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="submission-modal-title"
-            onClick={(event) =>
-              event.stopPropagation()
-            }
-          >
-
-            {/* Modal Title */}
-            <h2 id="submission-modal-title">
-              Submit exam?
-            </h2>
-
-            {/* Modal Message */}
-            <p>
-              You answered {answeredCount} of {examQuestions.length}.
-              {' '}You cannot change answers after submitting.
-            </p>
-
-            {/* Modal Buttons */}
-            <div className="submission-modal-actions">
-
-              <button
-                type="button"
-                className="submission-cancel-button"
-                onClick={cancelSubmission}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                className="submission-confirm-button"
-                onClick={confirmSubmission}
-              >
-                Submit
-              </button>
-
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  )
+function AttemptForm({ path }: { path: string }) {
+  const navigate = useNavigate()
+  const [attempt, setAttempt] = useState<Attempt>()
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    let active = true
+    void authenticatedRequest<Attempt>(path + '/attempt', { method: 'POST' }).then(data => {
+      if (active) { setAttempt(data); setAnswers(data.answers) }
+    }).catch(error => { if (active) setMessage(String(error)) })
+    return () => { active = false }
+  }, [path])
+  useEffect(() => {
+    if (!attempt) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    function report(type: string) {
+      void authenticatedRequest(path + '/events', { method: 'POST', body: JSON.stringify({ type }), keepalive: true })
+        .catch(() => setMessage('Could not record monitoring event.'))
+    }
+    function visibility() { if (document.hidden && attempt?.detectTabSwitches) report('tab_switch') }
+    function copy() { report('copied_text') }
+    function paste() { report('pasted_text') }
+    document.addEventListener('visibilitychange', visibility)
+    document.addEventListener('copy', copy)
+    document.addEventListener('paste', paste)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', visibility)
+      document.removeEventListener('copy', copy)
+      document.removeEventListener('paste', paste)
+    }
+  }, [path, attempt])
+  async function save(final: boolean) {
+    if (busy || (final && !window.confirm('Submit your answers for grading?'))) return
+    setBusy(true)
+    try {
+      await authenticatedRequest(path + (final ? '/submit' : '/attempt'), {
+        method: final ? 'POST' : 'PATCH', body: JSON.stringify({ answers }),
+      })
+      if (final) navigate('/student/exam-history', { replace: true })
+      else setMessage('Answers saved.')
+    } catch (error) { setMessage(String(error)) }
+    finally { setBusy(false) }
+  }
+  if (!attempt) return <p>{message || 'Opening exam…'}</p>
+  const seconds = Math.ceil((Date.parse(attempt.expiresAt) - now) / 1000)
+  return <section className="dashboard-panel">
+    <h2>{attempt.title}</h2>
+    <p>{seconds > 0 ? Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' sec remaining' : 'Time expired'}</p>
+    <p>Copy and paste events{attempt.detectTabSwitches ? ' and tab changes' : ''} are recorded.</p>
+    <fieldset disabled={busy || seconds <= 0}>
+      {attempt.questions.map((q, index) => {
+        const choices = q.type === 'True/false' ? ['True', 'False'] : q.choices
+        function change(value: string) { setAnswers(previous => ({ ...previous, [q.id]: value })); setMessage('Unsaved changes') }
+        return <fieldset key={q.id}><legend>{index + 1}. {q.question} ({q.points} pts)</legend>
+          {choices?.length ? choices.map(choice => <label key={choice}><input type="radio" name={q.id} checked={answers[q.id] === choice} onChange={() => change(choice)} /> {choice}</label>)
+            : <textarea maxLength={10000} value={answers[q.id] ?? ''} onChange={event => change(event.target.value)} />}
+        </fieldset>
+      })}
+      <button onClick={() => save(false)}>Save answers</button>
+      <button onClick={() => save(true)}>Submit exam</button>
+    </fieldset>
+    <p role="status">{message}</p>
+  </section>
 }

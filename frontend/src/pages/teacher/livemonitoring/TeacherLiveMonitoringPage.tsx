@@ -1,72 +1,23 @@
-import { Link } from 'react-router-dom'
-import { DashboardSidebar } from '../../../components/teacher/DashboardSidebar'
-import { currentStudentStatus, monitoredStudents, roomAlerts } from '../../../data/liveMonitoring'
-import { alertClass, statusClass, useTeacherLiveMonitoringPageLogic } from './TeacherLiveMonitoringPage.logic'
+import { Link, useParams } from 'react-router-dom'
+import { Page, Resource, Selection } from '../../../lib/assessment'
+import type { ExamAlert } from '../../../lib/teacherDashboardApi'
 
 export function TeacherLiveMonitoringPage() {
-  const { dark, sessionActive, toggleTheme, endSession } = useTeacherLiveMonitoringPageLogic()
-
-  return (
-    <div className={`teacher-dashboard ${dark ? 'theme-dark' : ''}`}>
-      <DashboardSidebar dark={dark} onToggleTheme={toggleTheme} activePage="Live monitoring" />
-      <main className="dashboard-main monitoring-main">
-        <header className="monitoring-header">
-          <div>
-            <h1>Live monitoring: Midterm</h1>
-            <p>Room 204 · 7 of 8 students connected</p>
-          </div>
-          <button
-            type="button"
-            className="end-session-button"
-            onClick={endSession}
-            disabled={!sessionActive}
-          >
-            {sessionActive ? 'End session' : 'Session ended'}
-          </button>
-        </header>
-
-        <div className="monitoring-layout">
-          <section className="monitoring-students" aria-label="Student monitoring streams">
-            {monitoredStudents.map((student) => {
-              const status = currentStudentStatus(student.events)
-
-              return (
-                <Link className={`student-stream ${statusClass(status)}`} key={student.id} to={`/teacher/live-monitoring/${student.id}`}>
-                  <div className="stream-preview" aria-label={`${student.name} screen preview`}>
-                    {status === 'Offline' ? (
-                      <span>No stream</span>
-                    ) : (
-                      <div className="stream-placeholder" aria-hidden="true">
-                        <i />
-                        <i />
-                        <i />
-                      </div>
-                    )}
-                  </div>
-                  <footer>
-                    <strong>{student.name}</strong>
-                    <span className={`stream-status ${statusClass(status)}`}><i />{status}</span>
-                  </footer>
-                </Link>
-              )
-            })}
-          </section>
-
-          <aside className="dashboard-panel monitoring-alerts" aria-label="Live alerts">
-            <h2>Alerts</h2>
-            <div className="monitoring-alert-list">
-              {roomAlerts.map((alert, index) => (
-                <article className="monitoring-alert" key={`${alert.student}-${alert.time}-${index}`}>
-                  <span className={`monitoring-alert-kind ${alertClass(alert.kind)}`}><i />{alert.kind}</span>
-                  <strong>{alert.student}</strong>
-                  <p>{alert.detail}</p>
-                  <time>{alert.time}</time>
-                </article>
-              ))}
-            </div>
-          </aside>
-        </div>
-      </main>
-    </div>
-  )
+  const { studentId } = useParams()
+  return <Page title="Live monitoring"><Selection>{id =>
+    <section className="dashboard-panel">
+      <h2>Exam activity</h2>
+      {!studentId && <Resource<{ submissions: { id: string; studentId: string; student?: { name: string }; status: string }[] }> poll path={'/exams/' + id + '/submissions?status=in_progress'}>
+        {data => <>{data.submissions.length} in progress
+          {data.submissions.map(item => <p key={item.id}><Link to={'/teacher/live-monitoring/' + encodeURIComponent(item.studentId) + '?examId=' + id}>{item.student?.name ?? item.studentId}</Link></p>)}
+        </>}
+      </Resource>}
+      {studentId && <Link to={'/teacher/live-monitoring?examId=' + id}>Back to exam</Link>}
+      <Resource<ExamAlert[]> poll path={'/dashboard/exams/' + id + '/alerts' + (studentId ? '?studentId=' + encodeURIComponent(studentId) : '')}>
+        {alerts => <>{!alerts.length && <p>No alerts.</p>}{alerts.map(alert => <p key={alert.alertId}>
+          {new Date(alert.createdAt).toLocaleString()} · {alert.studentName ?? alert.studentId} · {alert.eventType} · {alert.status}
+        </p>)}</>}
+      </Resource>
+    </section>
+  }</Selection></Page>
 }

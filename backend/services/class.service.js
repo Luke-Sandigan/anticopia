@@ -44,7 +44,7 @@ export function publicEnrollment(item) {
 }
 export async function getSummary(classId, user) {
   const student = user.role === 'student';
-  const exams = await Exam.find({ classId, ...(student ? { published: true } : {}) }).select('examId').lean();
+  const exams = await Exam.find({ classId, archivedAt: null, ...(student ? { published: true } : {}) }).select('examId').lean();
   const ids = exams.map((item) => item.examId);
   const [studentCount, openFlagCount, grades] = await Promise.all([
     Enrollment.countDocuments({ classId, enrollment: 'Enrolled' }),
@@ -169,5 +169,5 @@ export async function getExams(classId, user, options) {
   return paginated(Exam, { classId, archivedAt: null, ...(user.role === 'student' ? { published: true } : {}), ...timing,
     ...searchFilter(options.search, ['name']) }, options, { startsAt: 1, examId: 1 },
   (item) => ({ id: item.examId, classId, name: item.name, published: item.published, startsAt: item.startsAt, endsAt: item.endsAt,
-    status: item.startsAt > now ? 'upcoming' : item.endsAt > now ? 'ongoing' : 'past' }));
+    status: !item.published ? 'draft' : item.startsAt > now ? 'upcoming' : item.endsAt > now ? 'ongoing' : 'past' }));
 }

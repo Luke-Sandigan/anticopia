@@ -4,8 +4,8 @@ import { identifier, listOptions, onlyFields } from './class.validator.js';
 export function submissionListOptions(query) {
   const { status, ...base } = query;
   const options = listOptions(base);
-  if (status !== undefined && !['needs_grading', 'graded'].includes(status)) {
-    fail(400, 'status must be needs_grading or graded');
+  if (status !== undefined && !['in_progress', 'needs_grading', 'graded'].includes(status)) {
+    fail(400, 'status must be in_progress, needs_grading or graded');
   }
   return { ...options, status };
 }
