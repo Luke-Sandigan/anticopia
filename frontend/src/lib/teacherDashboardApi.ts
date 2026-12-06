@@ -10,6 +10,16 @@ export type TeacherDashboard = {
 }
 
 export async function fetchTeacherDashboard(signal: AbortSignal): Promise<TeacherDashboard | 'student' | null> {
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === '1') {
+    return {
+      teacherName: 'Demo Teacher (preview)',
+      stats: { classes: 1, students: 12, activeExams: 0, awaitingGrading: 0 },
+      exams: [{ id: 'preview-exam', title: 'Networking quiz', classCode: 'IT-201', startsAt: null, status: 'draft' }],
+      alerts: [],
+      summary: null,
+      classes: [{ id: 'preview-class', name: 'Networking Fundamentals', section: 'Section A', studentCount: 12 }],
+    }
+  }
   const token = window.sessionStorage.getItem(authTokenKey)
   if (!token) return null
 
