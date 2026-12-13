@@ -1,11 +1,13 @@
+import { Modal } from '../shared/Modal'
 import { useState } from 'react'
 import { authenticatedRequest } from '../../lib/authApi'
 
 export function CameraCheck() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [consent, setConsent] = useState(false)
   async function check() {
-    if (!window.confirm('Allow Anticopia to send one webcam frame for face counting?')) return
+    setConsent(false)
     setBusy(true)
     let stream: MediaStream | undefined
     try {
@@ -28,5 +30,10 @@ export function CameraCheck() {
     } catch (error) { setMessage(String(error)) }
     finally { stream?.getTracks().forEach(track => track.stop()); setBusy(false) }
   }
-  return <div><button type="button" disabled={busy} onClick={check}>Test camera with one frame</button><p role="status">{message}</p></div>
+  return <div><button type="button" disabled={busy} onClick={() => setConsent(true)}>Test camera with one frame</button><p role="status">{message}</p>
+    <Modal open={consent} onClose={() => setConsent(false)} title="Test camera?">
+      <p>Allow Anticopia to send one webcam frame for face counting?</p>
+      <div className="tools"><button className="quiet" onClick={() => setConsent(false)}>Cancel</button>
+        <button onClick={check}>Allow one frame</button></div>
+    </Modal></div>
 }

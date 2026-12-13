@@ -1,9 +1,13 @@
+import { useState } from 'react'
+import { Modal } from '../../../components/shared/Modal'
+import type { ClassDetails } from '../../../lib/classesApi'
 import { useNavigate } from 'react-router-dom'
 import { ClassDialog } from '../../../components/teacher/ClassDialog'
 import { DashboardSidebar } from '../../../components/teacher/DashboardSidebar'
 import { useTeacherClassesPageLogic } from './TeacherClassesPage.logic'
 
 export function TeacherClassesPage() {
+  const [archiving, setArchiving] = useState<ClassDetails>()
   const navigate = useNavigate()
   const { classes, dialog, setDialog, editing, dark, notice, error, loading, setNotice, toggleTheme, openCreate, openEdit, saveClass, regenerateCode, archiveClass, openClass, loadClasses } = useTeacherClassesPageLogic(navigate)
 
@@ -26,13 +30,18 @@ export function TeacherClassesPage() {
             <div className="class-actions">
               <button type="button" className="class-button primary" onClick={() => openClass(item)}>Open</button>
               <button type="button" className="class-button secondary" onClick={() => openEdit(item)}>Edit</button>
-              <button type="button" className="class-button secondary" onClick={() => archiveClass(item)}>Archive</button>
+              <button type="button" className="class-button secondary" onClick={() => setArchiving(item)}>Archive</button>
             </div>
           </article>)}
           {classes.length === 0 && <div className="empty-classes"><h2>No active classes</h2><p>Create a class to start sharing exams with your students.</p><button className="class-button primary" type="button" onClick={openCreate}>Create class</button></div>}
         </section>
         }
       </main>
+      <Modal open={!!archiving} title="Archive class?" onClose={() => setArchiving(undefined)}>
+        <p>{archiving?.name} will be removed from active classes.</p>
+        <div className="tools"><button className="quiet" onClick={() => setArchiving(undefined)}>Cancel</button>
+          <button onClick={() => { if (archiving) void archiveClass(archiving); setArchiving(undefined) }}>Archive</button></div>
+      </Modal>
       {dialog && <ClassDialog mode={dialog} initialClass={editing} onClose={() => setDialog(null)} onSave={saveClass} />}
     </div>
   )

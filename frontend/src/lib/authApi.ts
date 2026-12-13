@@ -6,6 +6,7 @@ export const authTokenKey = 'anticopia-auth-token'
 export type AuthenticatedUser = {
   id: string
   role: AccountRole
+  studentId?: string
   photo?: string | null
   firstName: string
   lastName: string

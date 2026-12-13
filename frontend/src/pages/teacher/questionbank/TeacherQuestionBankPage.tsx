@@ -1,18 +1,36 @@
 import { useState } from 'react'
 import { Action, Page, Resource } from '../../../lib/assessment'
 
-type Question = { id: string; topic: string; text: string; points: number; options: string[]; correctAnswer?: string; type: string }
+import { QuestionBrowser, type Question } from '../../../components/teacher/QuestionBrowser'
+import { authenticatedRequest } from '../../../lib/authApi'
+import type { Exam } from '../../../lib/assessment'
 
 function Editor({ item, refresh }: { item?: Question; refresh: () => void }) {
   const [type, setType] = useState(item?.type ?? 'multiple_choice')
-  return <Action path={item ? '/questions/' + item.id : '/questions'} method={item ? 'PATCH' : 'POST'}
+  return <Action<{ question: Question }> afterSave={async (result, fields) => {
+    const examId = fields.get('exam')
+    if (!examId) return
+    try {
+      await authenticatedRequest('/exams/' + encodeURIComponent(String(examId)) + '/questions', {
+        method: 'POST', body: JSON.stringify({ questionIds: [result.question.id] }),
+      })
+    } catch {
+      refresh()
+      throw new Error('Saved to the bank. Could not attach to this draft. Add it from Exams.')
+    }
+  }} path={item ? '/questions/' + item.id : '/questions'} method={item ? 'PATCH' : 'POST'}
     label={item ? 'Save changes' : 'Add question'} done={refresh}
     body={fields => ({
       type, topic: fields.get('topic'), text: fields.get('text'), points: Number(fields.get('points')),
       options: type === 'multiple_choice' ? String(fields.get('options')).split('\n').map(value => value.trim()).filter(Boolean) : [],
       correctAnswer: fields.get('answer') ?? undefined,
     })}>
-    <input name="topic" placeholder="Topic" defaultValue={item?.topic} />
+    {!item && <Resource<{ exams: Exam[] }> path="/exams?status=draft">{({ exams }) =>
+      <label>Add to exam<select name="exam"><option value="">Bank only</option>
+        {exams.map(exam => <option key={exam.id} value={exam.id}>{exam.title} · {exam.classCode}</option>)}
+      </select></label>}
+    </Resource>}
+    <input name="topic"  placeholder="Topic" defaultValue={item?.topic} />
     <textarea name="text" required placeholder="Question" defaultValue={item?.text} />
     <select aria-label="Question type" value={type} onChange={event => setType(event.target.value)}>
       <option value="multiple_choice">Multiple choice</option><option value="true_false">True / false</option><option value="essay">Essay</option>
@@ -25,14 +43,17 @@ function Editor({ item, refresh }: { item?: Question; refresh: () => void }) {
 }
 
 export function TeacherQuestionBankPage() {
-  return <Page title="Question bank"><Resource<{ questions: Question[] }> path="/questions">{({ questions }, refresh) => <>
-    <section className="dashboard-panel"><Editor refresh={refresh} /></section>
-    {!questions.length && <p>No questions yet.</p>}
-    {questions.map(item => <section className="dashboard-panel" key={item.id}>
-      <h2>{item.topic} · {item.points} pts</h2><p>{item.text}</p>
-      {item.options.map(option => <p key={option}>{option}</p>)}
-      <details><summary>Edit question</summary><Editor item={item} refresh={refresh} /></details>
-      <Action label="Delete question" method="DELETE" path={'/questions/' + item.id} done={refresh} confirm />
-    </section>)}
-  </>}</Resource></Page>
+  const [revision, setRevision] = useState(0)
+  function refresh() { setRevision(value => value + 1) }
+  return <Page title="Question bank">
+    <section className="dashboard-panel"><h2>Create a question</h2><Editor refresh={refresh} /></section>
+    <section className="dashboard-panel"><h2>Saved questions</h2>
+      <QuestionBrowser key={revision}>{item => <>
+        <strong>{item.text}</strong>
+        {item.options.map(option => <p key={option}>{option}</p>)}
+        <details><summary>Edit question</summary><Editor item={item} refresh={refresh} /></details>
+        <div className="danger"><Action label="Delete question" method="DELETE" path={'/questions/' + item.id} done={refresh} confirm /></div>
+      </>}</QuestionBrowser>
+    </section>
+  </Page>
 }

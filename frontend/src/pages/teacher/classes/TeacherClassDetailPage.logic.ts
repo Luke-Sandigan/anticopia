@@ -7,6 +7,7 @@ export type Student = RosterStudent
 export function useTeacherClassDetailPageLogic(classId: string | undefined) {
   const [classItem, setClassItem] = useState<ClassDetails>()
   const [roster, setRoster] = useState<Student[]>([])
+  const [averages, setAverages] = useState(new Map<string, number | null>())
   const [search, setSearch] = useState('')
   const [showAddStudent, setShowAddStudent] = useState(false)
   const [dark, setDark] = useState(() => window.localStorage.getItem('anticopia-theme') === 'dark')
@@ -17,6 +18,14 @@ export function useTeacherClassDetailPageLogic(classId: string | undefined) {
 
   useEffect(() => {
     if (!classId) return
+    const controller = new AbortController()
+    void authenticatedRequest<{ rows: { student: { id: string }; average: number | null }[] }>(
+      '/classes/' + encodeURIComponent(classId) + '/gradebook', { signal: controller.signal },
+    ).then(book => {
+      if (!controller.signal.aborted) setAverages(new Map(book.rows.map(row => [row.student.id, row.average])))
+    }).catch(() => {
+      if (!controller.signal.aborted) setNotice('Gradebook averages are unavailable.')
+    })
     void Promise.all([fetchClassDetails(classId), fetchRoster(classId)]).then(([classDetails, students]) => {
       setClassItem(classDetails)
       setRoster(students)
@@ -24,20 +33,8 @@ export function useTeacherClassDetailPageLogic(classId: string | undefined) {
     }).catch((failure: unknown) => {
       setError(failure instanceof Error ? failure.message : 'Could not load this class.')
     }).finally(() => setLoading(false))
+    return () => controller.abort()
   }, [classId])
-
-  async function importRoster(file: File) {
-    if (!classId) return
-    try {
-      const result = await authenticatedRequest<{ addedCount: number; skippedCount: number }>(
-        '/classes/' + encodeURIComponent(classId) + '/roster/import',
-        { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: await file.text() },
-      )
-      setRoster(await fetchRoster(classId))
-      setError('')
-      setNotice(result.addedCount + ' added, ' + result.skippedCount + ' already enrolled.')
-    } catch (failure) { setError(String(failure)) }
-  }
 
   function toggleTheme() {
     setDark((current) => {
@@ -72,5 +69,5 @@ export function useTeacherClassDetailPageLogic(classId: string | undefined) {
     }
   }
 
-  return { importRoster, classItem, search, setSearch, showAddStudent, setShowAddStudent, dark, notice, error, loading, setNotice, visibleRoster, toggleTheme, addStudent, removeStudent }
+  return { averages, rosterCount: roster.length, classItem, search, setSearch, showAddStudent, setShowAddStudent, dark, notice, error, loading, setNotice, visibleRoster, toggleTheme, addStudent, removeStudent }
 }

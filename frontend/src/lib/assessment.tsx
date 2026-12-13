@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Modal } from '../components/shared/Modal'
 import { NavLink } from 'react-router-dom'
 import { DashboardSidebar } from '../components/teacher/DashboardSidebar'
 import { authenticatedRequest } from './authApi'
@@ -9,6 +10,9 @@ export type Exam = {
   classCode: string
   status: string
   attemptStatus?: string | null
+  maxViolations?: number | null
+  questionCount: number
+  totalPoints: number
   duration: number
   instructions: string
   availableFrom: string | null
@@ -24,10 +28,10 @@ export function Page({ title, student, children }: { title: string; student?: bo
   }
   return <div className={'teacher-dashboard ' + (dark ? 'theme-dark' : '')}>
     {student ? <aside className="dashboard-sidebar">
-      <strong>Anticopia</strong>
+      <NavLink className="dashboard-brand" to="/student/dashboard"><img src="/anticopia-logo.png" alt="" />Anticopia</NavLink>
       <nav className="dashboard-nav">{Object.entries({ dashboard: 'Dashboard', classes: 'My classes', exams: 'Exams', grades: 'My grades', 'exam-history': 'Exam history', settings: 'Settings' }).map(([path, label]) =>
         <NavLink key={path} to={'/student/' + path}>{label}</NavLink>)}</nav>
-      <div className="dashboard-sidebar-footer"><button onClick={toggle}>Light / dark</button><NavLink to="/signin">Sign out</NavLink></div>
+      <div className="dashboard-sidebar-footer"><button onClick={toggle}>{dark ? "Light mode" : "Dark mode"}</button><NavLink to="/signin">Sign out</NavLink></div>
     </aside> : <DashboardSidebar dark={dark} onToggleTheme={toggle} />}
     <main className="dashboard-main assessment"><header className="dashboard-header"><h1>{title}</h1></header>{children}</main>
   </div>
@@ -51,7 +55,7 @@ export function Resource<T>({ path, children, poll = false }: {
       } catch (error) {
         if (!controller.signal.aborted) setResult({ path, error: String(error) })
       }
-      if (poll && !controller.signal.aborted) timer = window.setTimeout(load, 10000)
+      if (poll && !controller.signal.aborted) timer = window.setTimeout(load, 5000)
     }
     void load()
     return () => { controller.abort(); clearTimeout(timer) }
@@ -61,34 +65,55 @@ export function Resource<T>({ path, children, poll = false }: {
   return children(result.data, refresh)
 }
 
-export function Action({ path, label, method = 'POST', children, body, done, confirm }: {
+export function Action<T = unknown>({ afterSave, path, label, method = 'POST', children, body, done, confirm }: {
   path: string
   label: string
   method?: string
   children?: ReactNode
   body?: (fields: FormData) => unknown
   done: () => void
-  confirm?: boolean
+  afterSave?: (result: T, fields: FormData) => Promise<void>
+  confirm?: boolean | string
 }) {
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
-  return <form onSubmit={async event => {
-    event.preventDefault()
-    if (pending || (confirm && !window.confirm(label + '?'))) return
-    const form = event.currentTarget
+  const [confirmation, setConfirmation] = useState<HTMLFormElement>()
+  async function submit(form: HTMLFormElement) {
+    setConfirmation(undefined)
+    if (pending) return
     setPending(true)
     setMessage('')
     try {
-      await authenticatedRequest(path, { method, body: body ? JSON.stringify(body(new FormData(form))) : undefined })
+      const fields = new FormData(form)
+      const result = await authenticatedRequest<T>(path, { method, body: body ? JSON.stringify(body(fields)) : undefined })
       form.reset()
-      setMessage('Saved.')
+      if (afterSave) await afterSave(result, fields)
+      setMessage(children ? 'Saved.' : '')
       done()
-    } catch (error) { setMessage(String(error)) }
-    finally { setPending(false) }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not save changes.')
+    } finally { setPending(false) }
+  }
+  return <><form onSubmit={event => {
+    event.preventDefault()
+    if (confirm) setConfirmation(event.currentTarget)
+    else void submit(event.currentTarget)
   }}>
     {children}<button disabled={pending}>{pending ? 'Saving…' : label}</button>
     {message && <span role="status">{message}</span>}
   </form>
+  <Modal open={!!confirmation} title={label + '?'} onClose={() => setConfirmation(undefined)}>
+    {typeof confirm === 'string' && <p>{confirm}</p>}
+    <div className="tools">
+      <button type="button" className="quiet" onClick={() => setConfirmation(undefined)}>Cancel</button>
+      <button type="button" onClick={() => confirmation && void submit(confirmation)}>{label}</button>
+    </div>
+  </Modal></>
+}
+
+export function Stats({ values }: { values: Record<string, string | number> }) {
+  return <div className="dashboard-stats">{Object.entries(values).map(([label, value]) =>
+    <article key={label} className="dashboard-stat"><p>{label}</p><strong>{value}</strong></article>)}</div>
 }
 
 export function Selection({ classes, children }: { classes?: boolean; children: (id: string) => ReactNode }) {

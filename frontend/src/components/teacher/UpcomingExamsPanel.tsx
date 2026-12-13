@@ -8,7 +8,7 @@ export function UpcomingExamsPanel({ exams }: { exams: TeacherDashboard['exams']
   return (
     <section className="dashboard-panel exams-panel" id="exams">
       <h2>Upcoming and active exams</h2>
-      {exams.length === 0 ? <p>No upcoming, active, or draft exams.</p> : <div className="table-scroll">
+      {exams.length === 0 ? <p className="no-exams">No upcoming, active, or draft exams</p> : <div className="table-scroll">
         <table>
           <thead><tr><th>Exam</th><th>Class</th><th>When</th><th>Status</th><th><span className="sr-only">Action</span></th></tr></thead>
           <tbody>

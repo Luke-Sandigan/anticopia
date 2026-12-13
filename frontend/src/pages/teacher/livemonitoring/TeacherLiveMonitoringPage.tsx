@@ -1,23 +1,47 @@
 import { Link, useParams } from 'react-router-dom'
-import { Page, Resource, Selection } from '../../../lib/assessment'
+import { Action, Page, Resource, Selection } from '../../../lib/assessment'
 import type { ExamAlert } from '../../../lib/teacherDashboardApi'
+
+type Monitor = {
+  maxViolations: number | null
+  students: { studentId: string; name: string; submissionId?: string; violations: number; status: string }[]
+}
 
 export function TeacherLiveMonitoringPage() {
   const { studentId } = useParams()
   return <Page title="Live monitoring"><Selection>{id =>
-    <section className="dashboard-panel">
-      <h2>Exam activity</h2>
-      {!studentId && <Resource<{ submissions: { id: string; studentId: string; student?: { name: string }; status: string }[] }> poll path={'/exams/' + id + '/submissions?status=in_progress'}>
-        {data => <>{data.submissions.length} in progress
-          {data.submissions.map(item => <p key={item.id}><Link to={'/teacher/live-monitoring/' + encodeURIComponent(item.studentId) + '?examId=' + id}>{item.student?.name ?? item.studentId}</Link></p>)}
-        </>}
-      </Resource>}
-      {studentId && <Link to={'/teacher/live-monitoring?examId=' + id}>Back to exam</Link>}
-      <Resource<ExamAlert[]> poll path={'/dashboard/exams/' + id + '/alerts' + (studentId ? '?studentId=' + encodeURIComponent(studentId) : '')}>
-        {alerts => <>{!alerts.length && <p>No alerts.</p>}{alerts.map(alert => <p key={alert.alertId}>
-          {new Date(alert.createdAt).toLocaleString()} · {alert.studentName ?? alert.studentId} · {alert.eventType} · {alert.status}
-        </p>)}</>}
-      </Resource>
-    </section>
+    <div className="live-layout">
+      <section>
+        {studentId && <Link to={'/teacher/live-monitoring?examId=' + id}>← All students</Link>}
+        <Resource<Monitor> poll path={'/exams/' + id + '/monitor'}>{({ students, maxViolations }, refresh) => <>
+          <div className="record-row"><h2>{students.filter(student => student.status === 'in_progress').length} active · {students.length} enrolled</h2>
+            <span>{maxViolations ? 'Limit: ' + maxViolations : 'No automatic limit'}</span></div>
+          {!students.length && <p>No students enrolled.</p>}
+          <div className="tile-grid">{students.filter(item => !studentId || item.studentId === studentId).map(item => {
+            const active = item.status === 'in_progress'
+            const status = active ? 'Active' : item.status === 'waiting' ? 'Not started' :
+              item.status === 'terminated' ? 'Terminated' : item.status === 'expired' ? 'Time expired' : 'Done'
+            return <article key={item.studentId} className={'monitor-tile' + (active ? ' taking' : '')}>
+              <Link to={'/teacher/live-monitoring/' + encodeURIComponent(item.studentId) + '?examId=' + id}>{item.name}</Link>
+              <small>{item.studentId} · {status}</small>
+              <strong>{item.violations}</strong> violations
+              {active && item.submissionId && <div className="danger"><Action label="Terminate exam"
+                path={'/exams/' + id + '/attempts/' + encodeURIComponent(item.submissionId) + '/terminate'}
+                confirm={item.name + ' will lose access immediately and cannot restart this exam.'} done={refresh} /></div>}
+            </article>
+          })}</div>
+        </>}</Resource>
+      </section>
+      <aside className="dashboard-panel"><h2>Violation log</h2>
+        <Resource<ExamAlert[]> poll path={'/dashboard/exams/' + id + '/alerts' + (studentId ? '?studentId=' + encodeURIComponent(studentId) : '')}>
+          {alerts => <>{!alerts.length && <p>No violations recorded.</p>}{alerts.map(alert => <article className="event-box" key={alert.alertId}>
+            <strong>{alert.eventType.replaceAll('_', ' ')}</strong>
+            <p>{alert.studentName ?? alert.studentId} · {alert.status}</p>
+            {alert.details && <p>{alert.details}</p>}
+            <time dateTime={alert.createdAt}>{new Date(alert.createdAt).toLocaleString()}</time>
+          </article>)}</>}
+        </Resource>
+      </aside>
+    </div>
   }</Selection></Page>
 }

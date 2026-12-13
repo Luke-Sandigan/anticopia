@@ -37,8 +37,8 @@ export function ProfilePhoto() {
     } catch (error) { setMessage(String(error)) }
     finally { setBusy(false) }
   }
-  return <div className="mb-4">
-    {source && <img src={source} alt="Profile" className="size-16 rounded-full object-cover" />}
+  return <div className="profile-photo">
+    {source ? <img src={source} alt="Profile" className="size-16 rounded-full object-cover" /> : <span className="photo-placeholder" role="img" aria-label="No profile photo" />}
     <label>Profile photo (PNG or JPEG, up to 2 MB)
       <input disabled={busy} type="file" accept="image/png,image/jpeg" onChange={event => {
         const file = event.target.files?.[0]

@@ -1,72 +1,22 @@
+import { Page } from '../../../lib/assessment'
 import { CameraCheck } from '../../../components/student/CameraCheck'
 import { ProfilePhoto } from '../../../components/shared/ProfilePhoto'
 import { useStudentSettingsPageLogic } from './StudentSettingsPage.logic'
 
 export default function StudentSettingsPage() {
-  const { darkMode, setDarkMode, profile, notifications, passwords, setPasswords, message, setMessage, deviceMessage, navigation, loading, updateProfile, updateNotification, handleSaveProfile, handlePasswordUpdate, handleDeviceCheck } = useStudentSettingsPageLogic();
+  const { profile, notifications, passwords, setPasswords, message, setMessage, deviceMessage, loading, updateProfile, updateNotification, handleSaveProfile, handlePasswordUpdate, handleDeviceCheck } = useStudentSettingsPageLogic();
 
   return (
-    <div className={`student-settings-layout ${darkMode ? "dark-mode" : ""}`}>
-
-      {/* SIDEBAR */}
-      <aside className="student-settings-sidebar">
-
-        <div className="student-settings-brand">
-          <img
-            src="/anticopia-logo.png"
-            alt="Anticopia"
-            className="student-settings-logo"
-          />
-          <span>Anticopia</span>
-        </div>
-
-        <nav className="student-settings-navigation">
-          {navigation.map((item) => (
-            <a
-              key={item.label}
-              href={item.href}
-              className={`student-settings-nav-link ${
-                item.label === "Settings" ? "active" : ""
-              }`}
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="student-settings-sidebar-bottom">
-          <button
-            type="button"
-            className="student-settings-sidebar-action"
-            onClick={() => setDarkMode(!darkMode)}
-          >
-            {darkMode ? "Light mode" : "Light / dark"}
-          </button>
-
-          <a
-            href="/signin"
-            className="student-settings-sidebar-action"
-          >
-            Sign out
-          </a>
-        </div>
-
-      </aside>
-
-      {/* MAIN CONTENT */}
-      <main className="student-settings-main">
-
-        <header className="student-settings-header">
-          <h1>Profile and settings</h1>
-          <p>Manage your account.</p>
-        </header>
-
-        <div className="student-settings-grid">
-
+    <Page student title="Profile and settings">
+      <div className="settings-columns">
+        <div className="stack">
           {/* PROFILE */}
           <section className="student-settings-card">
             <h2>Profile</h2>
             <ProfilePhoto />
+            <label className="student-settings-field">Student ID
+              <input readOnly value={profile.studentId} />
+            </label>
 
             <form onSubmit={handleSaveProfile}>
 
@@ -119,6 +69,39 @@ export default function StudentSettingsPage() {
             </form>
           </section>
 
+          {/* NOTIFICATIONS */}
+          <section className="student-settings-card">
+            <h2>Notifications</h2>
+
+            <div className="student-settings-checkboxes">
+
+              <label className="student-settings-checkbox">
+                <input
+                  type="checkbox"
+                  checked={notifications.examUpdatesEmail}
+                  onChange={() =>
+                    updateNotification("examUpdatesEmail")
+                  }
+                />
+                <span>Email me about exam updates</span>
+              </label>
+
+              <label className="student-settings-checkbox">
+                <input
+                  type="checkbox"
+                  checked={notifications.flaggedEventAlerts}
+                  onChange={() =>
+                    updateNotification("flaggedEventAlerts")
+                  }
+                />
+                <span>Alert me about flagged events</span>
+              </label>
+
+            </div>
+          </section>
+
+        </div>
+        <div className="stack">
           {/* CHANGE PASSWORD */}
           <section className="student-settings-card">
             <h2>Change password</h2>
@@ -174,37 +157,6 @@ export default function StudentSettingsPage() {
             </form>
           </section>
 
-          {/* NOTIFICATIONS */}
-          <section className="student-settings-card">
-            <h2>Notifications</h2>
-
-            <div className="student-settings-checkboxes">
-
-              <label className="student-settings-checkbox">
-                <input
-                  type="checkbox"
-                  checked={notifications.examUpdatesEmail}
-                  onChange={() =>
-                    updateNotification("examUpdatesEmail")
-                  }
-                />
-                <span>Email me about exam updates</span>
-              </label>
-
-              <label className="student-settings-checkbox">
-                <input
-                  type="checkbox"
-                  checked={notifications.flaggedEventAlerts}
-                  onChange={() =>
-                    updateNotification("flaggedEventAlerts")
-                  }
-                />
-                <span>Alert me about flagged events</span>
-              </label>
-
-            </div>
-          </section>
-
           {/* DEVICE CHECK */}
           <section className="student-settings-card">
             <h2>Device check</h2>
@@ -236,6 +188,7 @@ export default function StudentSettingsPage() {
 
         </div>
 
+      </div>
         {/* FEEDBACK MESSAGE */}
         {message && (
           <div
@@ -253,7 +206,6 @@ export default function StudentSettingsPage() {
           </div>
         )}
 
-      </main>
-    </div>
+    </Page>
   );
 }

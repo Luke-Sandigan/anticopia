@@ -30,7 +30,7 @@ export function DashboardSidebar({ dark, onToggleTheme }: DashboardSidebarProps)
         })}
       </nav>
       <div className="dashboard-sidebar-footer">
-        <button type="button" onClick={onToggleTheme} aria-pressed={dark}>{dark ? 'Dark mode' : 'Light / dark'}</button>
+        <button type="button" onClick={onToggleTheme} aria-pressed={dark}>{dark ? 'Light mode' : 'Dark mode'}</button>
         <Link to="/signin">Sign out</Link>
       </div>
     </aside>

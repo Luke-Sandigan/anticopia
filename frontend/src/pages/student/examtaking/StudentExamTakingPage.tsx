@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { authenticatedRequest } from '../../../lib/authApi'
+import { Modal } from '../../../components/shared/Modal'
 import { Page, type Exam } from '../../../lib/assessment'
 
-type Attempt = Pick<Exam, 'title' | 'questions'> & { expiresAt: string; answers: Record<string, string>; detectTabSwitches: boolean }
+type AttemptState = { status: string; terminationReason?: string; violationCount: number }
+type Attempt = Pick<Exam, 'title' | 'questions' | 'maxViolations'> & { expiresAt: string; answers: Record<string, string>; detectTabSwitches: boolean }
 
 export function StudentExamTakingPage() {
   const [params] = useSearchParams()
@@ -17,19 +19,56 @@ function AttemptForm({ path }: { path: string }) {
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [ended, setEnded] = useState('')
+  const [violations, setViolations] = useState(0)
+  function updateStatus(data?: AttemptState) {
+    if (!data) return
+    setViolations(count => Math.max(count, data.violationCount ?? 0))
+    if (data.status === 'terminated') {
+      setEnded(data.terminationReason === 'limit' ? 'You reached the violation limit.' : 'Your teacher ended your attempt.')
+    }
+  }
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     let active = true
-    void authenticatedRequest<Attempt>(path + '/attempt', { method: 'POST' }).then(data => {
-      if (active) { setAttempt(data); setAnswers(data.answers) }
-    }).catch(error => { if (active) setMessage(String(error)) })
+    void authenticatedRequest<Attempt & AttemptState>(path + '/attempt', { method: 'POST' }).then(data => {
+      if (active) { updateStatus(data); setAttempt(data); setAnswers(data.answers) }
+    }).catch(error => {
+      if (!active) return
+      if (error instanceof Error && error.message === 'Exam terminated') setEnded('This attempt has already ended.')
+      else setMessage(String(error))
+    })
     return () => { active = false }
   }, [path])
   useEffect(() => {
-    if (!attempt) return
-    const timer = setInterval(() => setNow(Date.now()), 1000)
+    if (!attempt || ended || Date.parse(attempt.expiresAt) <= Date.now()) return
+    const controller = new AbortController()
+    let checkTimer: number
+    async function check() {
+      try {
+        const state = await authenticatedRequest<AttemptState>(path + '/attempt', { signal: controller.signal })
+        if (!controller.signal.aborted) updateStatus(state)
+      } catch (error) {
+        if (controller.signal.aborted) return
+        setMessage(error instanceof Error ? error.message : 'Could not verify attempt status.')
+      }
+      if (!controller.signal.aborted) checkTimer = window.setTimeout(check, 4000)
+    }
+    checkTimer = window.setTimeout(check, 4000)
+    const deadline = Date.parse(attempt.expiresAt)
+    const timer = setInterval(() => {
+      setNow(Date.now())
+      if (Date.now() >= deadline) {
+        controller.abort()
+        clearTimeout(checkTimer)
+        clearInterval(timer)
+      }
+    }, 1000)
     function report(type: string) {
-      void authenticatedRequest(path + '/events', { method: 'POST', body: JSON.stringify({ type }), keepalive: true })
+      if (controller.signal.aborted) return
+      void authenticatedRequest<AttemptState>(path + '/events', { method: 'POST', body: JSON.stringify({ type }), keepalive: true })
+        .then(updateStatus)
         .catch(() => setMessage('Could not record monitoring event.'))
     }
     function visibility() { if (document.hidden && attempt?.detectTabSwitches) report('tab_switch') }
@@ -39,14 +78,17 @@ function AttemptForm({ path }: { path: string }) {
     document.addEventListener('copy', copy)
     document.addEventListener('paste', paste)
     return () => {
+      controller.abort()
+      clearTimeout(checkTimer)
       clearInterval(timer)
       document.removeEventListener('visibilitychange', visibility)
       document.removeEventListener('copy', copy)
       document.removeEventListener('paste', paste)
     }
-  }, [path, attempt])
+  }, [path, attempt, ended])
   async function save(final: boolean) {
-    if (busy || (final && !window.confirm('Submit your answers for grading?'))) return
+    if (busy || ended) return
+    setConfirming(false)
     setBusy(true)
     try {
       await authenticatedRequest(path + (final ? '/submit' : '/attempt'), {
@@ -57,10 +99,20 @@ function AttemptForm({ path }: { path: string }) {
     } catch (error) { setMessage(String(error)) }
     finally { setBusy(false) }
   }
+  const leave = () => navigate('/student/exams', { replace: true })
+  if (ended) return <Modal open title="Exam terminated" onClose={leave}>
+    <p>{ended} You cannot resume this exam.</p><button onClick={leave}>Return to exams</button>
+  </Modal>
   if (!attempt) return <p>{message || 'Opening exam…'}</p>
   const seconds = Math.ceil((Date.parse(attempt.expiresAt) - now) / 1000)
   return <section className="dashboard-panel">
     <h2>{attempt.title}</h2>
+    {attempt.maxViolations && <p>Violations: {violations} of {attempt.maxViolations}. Reaching the limit ends your exam.</p>}
+    <Modal open={confirming} title="Submit exam?" onClose={() => setConfirming(false)}>
+      <p>You cannot edit your answers after submission.</p>
+      <div className="tools"><button className="quiet" onClick={() => setConfirming(false)}>Keep working</button>
+        <button disabled={seconds <= 0} onClick={() => save(true)}>Submit answers</button></div>
+    </Modal>
     <p>{seconds > 0 ? Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' sec remaining' : 'Time expired'}</p>
     <p>Copy and paste events{attempt.detectTabSwitches ? ' and tab changes' : ''} are recorded.</p>
     <fieldset disabled={busy || seconds <= 0}>
@@ -73,7 +125,7 @@ function AttemptForm({ path }: { path: string }) {
         </fieldset>
       })}
       <button onClick={() => save(false)}>Save answers</button>
-      <button onClick={() => save(true)}>Submit exam</button>
+      <button onClick={() => setConfirming(true)}>Submit exam</button>
     </fieldset>
     <p role="status">{message}</p>
   </section>
