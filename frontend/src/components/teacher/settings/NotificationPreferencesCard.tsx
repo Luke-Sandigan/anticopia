@@ -1,9 +1,12 @@
+import { Skeleton } from '../../shared/Skeleton'
 import { CheckboxField } from './CheckboxField'
 import { SettingsCard } from './SettingsCard'
 import { useNotificationPreferencesCardLogic } from './NotificationPreferencesCard.logic'
 
 export function NotificationPreferencesCard() {
-  const { preferences, notice, updatePreference } = useNotificationPreferencesCardLogic()
+  const { loading, preferences, notice, updatePreference } = useNotificationPreferencesCardLogic()
+
+  if (loading) return <Skeleton layout="form" />
 
   return (
     <SettingsCard title="Notifications">

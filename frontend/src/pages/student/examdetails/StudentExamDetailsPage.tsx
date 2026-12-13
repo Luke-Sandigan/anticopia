@@ -30,7 +30,7 @@ function ExamCard({ exam }: { exam: Exam }) {
 
 export function StudentExamDetailsPage() {
   return <Page student title="Exams">
-    <Resource<{ exams: Exam[] }> path="/exams">{({ exams }) =>
+    <Resource<{ exams: Exam[] }> skeleton="cards" path="/exams">{({ exams }) =>
       exams.length ? exams.map(exam => <ExamCard key={exam.id} exam={exam} />) : <p>No published exams.</p>}
     </Resource>
   </Page>

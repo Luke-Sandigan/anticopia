@@ -1,3 +1,4 @@
+import { Skeleton, type SkeletonLayout } from '../components/shared/Skeleton'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Modal } from '../components/shared/Modal'
 import { NavLink } from 'react-router-dom'
@@ -37,10 +38,11 @@ export function Page({ title, student, children }: { title: string; student?: bo
   </div>
 }
 
-export function Resource<T>({ path, children, poll = false }: {
+export function Resource<T>({ path, children, poll = false, skeleton }: {
   path: string
   children: (data: T, refresh: () => void) => ReactNode
   poll?: boolean
+  skeleton?: SkeletonLayout
 }) {
   const [result, setResult] = useState<{ path: string; data?: T; error?: string }>()
   const [revision, setRevision] = useState(0)
@@ -60,7 +62,7 @@ export function Resource<T>({ path, children, poll = false }: {
     void load()
     return () => { controller.abort(); clearTimeout(timer) }
   }, [path, revision, poll])
-  if (result?.path !== path) return <p role="status">Loading…</p>
+  if (result?.path !== path) return <Skeleton layout={skeleton} />
   if (result.data === undefined) return <p role="alert">{result.error} <button onClick={refresh}>Retry</button></p>
   return children(result.data, refresh)
 }
@@ -119,7 +121,7 @@ export function Stats({ values }: { values: Record<string, string | number> }) {
 export function Selection({ classes, children }: { classes?: boolean; children: (id: string) => ReactNode }) {
   const [choice, setChoice] = useState(new URLSearchParams(location.search).get(classes ? 'classId' : 'examId'))
   const key = classes ? 'classes' : 'exams'
-  return <Resource<Record<string, { id: string; title?: string; name?: string }[]>> path={'/' + key}>{data => {
+  return <Resource<Record<string, { id: string; title?: string; name?: string }[]>> skeleton="field" path={'/' + key}>{data => {
     const items = data[key]
     const id = items.find(item => item.id === choice)?.id ?? items[0]?.id
     if (!id) return <p>No {key} yet.</p>

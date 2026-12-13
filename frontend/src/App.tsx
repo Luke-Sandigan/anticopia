@@ -1,3 +1,4 @@
+import { SessionSkeleton } from './components/shared/Skeleton'
 import { useEffect, useState } from 'react'
 import { fetchCurrentUser, type AuthenticatedUser } from './lib/authApi'
 import StudentSettingsPage from "./pages/student/settings/StudentSettingsPage";
@@ -36,7 +37,7 @@ function ProtectedPages() {
     return () => { active = false }
   }, [])
   if (error) return <main role="alert">{error} <a href="/signin">Sign in again</a></main>
-  if (!user) return <p role="status">Checking session…</p>
+  if (!user) return <SessionSkeleton />
   const required = pathname.startsWith('/student/') ? 'student' : 'teacher'
   return user.role === required ? <Outlet /> : <Navigate to={'/' + user.role + '/dashboard'} replace />
 }

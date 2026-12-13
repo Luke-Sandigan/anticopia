@@ -8,7 +8,7 @@ export function SubmissionsGradingPage() {
   const [opened, setOpened] = useState('')
   const [pending, setPending] = useState(false)
   return <Page title="Submissions and grading"><Selection>{id =>
-    <Resource<{ submissions: Submission[] }> path={'/exams/' + id + '/submissions'}>{({ submissions }, reload) => <>
+    <Resource<{ submissions: Submission[] }> skeleton="records" path={'/exams/' + id + '/submissions'}>{({ submissions }, reload) => <>
       <Stats values={{ Submitted: submissions.length, 'Awaiting grading': submissions.filter(item => item.status !== 'graded').length,
         Graded: submissions.filter(item => item.status === 'graded').length }} />
       <label><input type="checkbox" checked={pending} onChange={event => setPending(event.target.checked)} /> Awaiting grading only</label>

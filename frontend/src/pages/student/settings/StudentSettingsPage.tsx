@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../components/shared/Skeleton'
 import { Page } from '../../../lib/assessment'
 import { CameraCheck } from '../../../components/student/CameraCheck'
 import { ProfilePhoto } from '../../../components/shared/ProfilePhoto'
@@ -5,6 +6,8 @@ import { useStudentSettingsPageLogic } from './StudentSettingsPage.logic'
 
 export default function StudentSettingsPage() {
   const { profile, notifications, passwords, setPasswords, message, setMessage, deviceMessage, loading, updateProfile, updateNotification, handleSaveProfile, handlePasswordUpdate, handleDeviceCheck } = useStudentSettingsPageLogic();
+
+  if (loading) return <Page student title="Profile and settings"><Skeleton layout="settings" /></Page>
 
   return (
     <Page student title="Profile and settings">
@@ -61,7 +64,6 @@ export default function StudentSettingsPage() {
               <button
                 type="submit"
                 className="student-settings-primary-button"
-                disabled={loading}
               >
                 Save changes
               </button>

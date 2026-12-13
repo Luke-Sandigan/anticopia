@@ -113,7 +113,7 @@ function ExamCard({ exam, refresh }: { exam: Exam; refresh: () => void }) {
 export function TeacherExamsPage() {
   const selected = new URLSearchParams(location.search).get('examId')
   const [open, setOpen] = useState(false)
-  return <Page title="Exams"><Resource<{ exams: Exam[] }> path="/exams">{({ exams }, refresh) => <>
+  return <Page title="Exams"><Resource<{ exams: Exam[] }> skeleton="cards" path="/exams">{({ exams }, refresh) => <>
     <div className="tools"><button onClick={() => setOpen(true)}>Create exam</button></div>
     <Modal open={open} onClose={() => setOpen(false)} title="Create exam">
       <Selection classes>{id =>

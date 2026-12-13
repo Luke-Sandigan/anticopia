@@ -4,12 +4,13 @@ import type { MonitoringPrefs } from '../../../data/teacherSettings'
 
 export function useMonitoringPreferencesCardLogic() {
   const [preferences, setPreferences] = useState<MonitoringPrefs>({ soundOnAlert: true, groupRepeatedEvents: true })
+  const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
     void fetchCurrentUser().then((user) => setPreferences(user.preferences.monitoring)).catch((failure: unknown) => {
       setNotice(failure instanceof Error ? failure.message : 'Could not load monitoring preferences.')
-    })
+    }).finally(() => setLoading(false))
   }, [])
 
   function updatePreference(key: keyof MonitoringPrefs, checked: boolean) {
@@ -25,5 +26,5 @@ export function useMonitoringPreferencesCardLogic() {
     })
   }
 
-  return { preferences, notice, updatePreference }
+  return { loading, preferences, notice, updatePreference }
 }

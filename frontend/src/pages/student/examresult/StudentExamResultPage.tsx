@@ -6,7 +6,7 @@ type Result = { score: number; passed: boolean; answers: { id: string; question:
 export default function StudentExamResultPage() {
   const [params] = useSearchParams()
   const id = params.get('attemptId')
-  return <Page student title="Exam result">{id ? <Resource<Result> path={'/attempts/' + encodeURIComponent(id) + '/results'}>{data => <>
+  return <Page student title="Exam result">{id ? <Resource<Result> skeleton="cards" path={'/attempts/' + encodeURIComponent(id) + '/results'}>{data => <>
     <h2>{data.score}% · {data.passed ? 'Passed' : 'Below passing score'}</h2>
     {data.answers.map(answer => <section className="dashboard-panel" key={answer.id}>
       <h2>{answer.question?.question}</h2><p>{String(answer.response ?? '')} · {answer.score} pts</p>

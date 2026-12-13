@@ -5,7 +5,7 @@ import { RoleTabs } from '../../components/auth/RoleTabs'
 import { useSignInPageLogic } from './SignInPage.logic'
 export function SignInPage() {
   const { role, setRole, error, pending, justRegistered, handleSubmit } = useSignInPageLogic()
-  return <AuthShell>
+  return <AuthShell pending={pending}>
     <h2 className="mb-6 text-[21px] font-bold tracking-[-0.025em] text-[#102d4b]">Sign in</h2>
     {justRegistered && <p role="status" className="mb-4 text-sm text-[#376b4e]">Account created. Sign in to continue.</p>}
     <form onSubmit={handleSubmit} className="space-y-5">

@@ -21,7 +21,7 @@ export function ClassCards({ classes }: { classes: ClassDetails[] }) {
 
 export function Records({ classId, classCount }: { classId?: string; classCount?: number }) {
   const query = classId ? '?classId=' + encodeURIComponent(classId) : ''
-  return <Resource<History> path={'/student/exam-history' + query}>{({ attempts, violationCount }) => {
+  return <Resource<History> skeleton={classCount === undefined ? 'records' : 'stats'} path={'/student/exam-history' + query}>{({ attempts, violationCount }) => {
     const scores = attempts.flatMap(item => item.score === null ? [] : [item.score])
     const average = scores.length ? (scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1) + '%' : '—'
     return <>

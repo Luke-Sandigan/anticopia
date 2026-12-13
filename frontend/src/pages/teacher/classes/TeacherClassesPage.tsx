@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../components/shared/Skeleton'
 import { useState } from 'react'
 import { Modal } from '../../../components/shared/Modal'
 import type { ClassDetails } from '../../../lib/classesApi'
@@ -21,7 +22,7 @@ export function TeacherClassesPage() {
         </header>
         {notice && <p className="class-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss notification">×</button></p>}
         {error && <div className="class-notice" role="alert">{error}<button type="button" className="class-button secondary" onClick={() => void loadClasses()}>Try again</button></div>}
-        {loading ? <p role="status">Loading your classes…</p> :
+        {loading ? <Skeleton layout="classes" /> :
         <section className="class-grid" aria-label="Your classes">
           {classes.map((item) => <article className="managed-class-card" key={item.id}>
             <h2>{item.name}</h2>

@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../components/shared/Skeleton'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Page } from '../../../lib/assessment'
@@ -44,7 +45,7 @@ export function StudentClassesPage() {
   const selected = classes.find(item => item.id === params.get('classId'))
   return <Page student title={selected?.name ?? 'My classes'}>
     {error && !joinOpen && <p role="alert">{error}</p>}
-    {loading ? <p>Loading classes…</p> : selected ? <>
+    {loading ? <Skeleton layout="classes" /> : selected ? <>
       <div className="record-row"><Link to="/student/classes">← Back to classes</Link>
         <span>{selected.code} · {selected.section} · {selected.term}</span></div>
       <Records classId={selected.id} />

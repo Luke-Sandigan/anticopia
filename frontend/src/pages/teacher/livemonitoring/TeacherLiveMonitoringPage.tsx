@@ -13,7 +13,7 @@ export function TeacherLiveMonitoringPage() {
     <div className="live-layout">
       <section>
         {studentId && <Link to={'/teacher/live-monitoring?examId=' + id}>← All students</Link>}
-        <Resource<Monitor> poll path={'/exams/' + id + '/monitor'}>{({ students, maxViolations }, refresh) => <>
+        <Resource<Monitor> skeleton="classes" poll path={'/exams/' + id + '/monitor'}>{({ students, maxViolations }, refresh) => <>
           <div className="record-row"><h2>{students.filter(student => student.status === 'in_progress').length} active · {students.length} enrolled</h2>
             <span>{maxViolations ? 'Limit: ' + maxViolations : 'No automatic limit'}</span></div>
           {!students.length && <p>No students enrolled.</p>}

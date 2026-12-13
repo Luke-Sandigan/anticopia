@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../components/shared/Skeleton'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { DashboardSidebar } from '../../../components/teacher/DashboardSidebar'
@@ -49,7 +50,7 @@ function ExamAlertsContent({ examId, studentId }: { examId: string; studentId: s
       <section className="dashboard-panel alerts-panel" aria-label="Exam alerts">
         {notFound && <p role="alert">Exam not found or no longer available.</p>}
         {error && <div role="alert"><p>{error}</p><button type="button" className="table-action primary" onClick={() => { setError(''); setAttempt((value) => value + 1) }}>Try again</button></div>}
-        {!alerts && !error && !notFound && <p role="status">Loading alerts…</p>}
+        {!alerts && !error && !notFound && <Skeleton layout="rows" />}
         {alerts && !alerts.length && <p>No alerts found{studentId ? ' for this student' : ' for this exam'}.</p>}
         {alerts && alerts.length > 0 && <ul>{alerts.map((alert) => <li key={alert.alertId}>
           <strong>{alert.studentName || 'Unknown student'}</strong>

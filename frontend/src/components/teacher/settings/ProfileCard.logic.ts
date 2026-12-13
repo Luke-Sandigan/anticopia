@@ -8,6 +8,7 @@ type ProfileErrors = Partial<Record<keyof Profile, string>>
 export function useProfileCardLogic() {
   const [profile, setProfile] = useState<Profile>({ firstName: '', lastName: '', email: '' })
   const [errors, setErrors] = useState<ProfileErrors>({})
+  const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -16,7 +17,7 @@ export function useProfileCardLogic() {
       setProfile({ firstName: user.firstName, lastName: user.lastName, email: user.email })
     }).catch((failure: unknown) => {
       setNotice(failure instanceof Error ? failure.message : 'Could not load your profile.')
-    })
+    }).finally(() => setLoading(false))
   }, [])
 
   function updateField(field: keyof Profile, value: string) {
@@ -45,5 +46,5 @@ export function useProfileCardLogic() {
     }
   }
 
-  return { profile, errors, notice, saving, updateField, saveProfile }
+  return { loading, profile, errors, notice, saving, updateField, saveProfile }
 }

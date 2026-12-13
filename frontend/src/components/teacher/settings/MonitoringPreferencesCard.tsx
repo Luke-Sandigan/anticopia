@@ -1,9 +1,12 @@
+import { Skeleton } from '../../shared/Skeleton'
 import { CheckboxField } from './CheckboxField'
 import { SettingsCard } from './SettingsCard'
 import { useMonitoringPreferencesCardLogic } from './MonitoringPreferencesCard.logic'
 
 export function MonitoringPreferencesCard() {
-  const { preferences, notice, updatePreference } = useMonitoringPreferencesCardLogic()
+  const { loading, preferences, notice, updatePreference } = useMonitoringPreferencesCardLogic()
+
+  if (loading) return <Skeleton layout="form" />
 
   return (
     <SettingsCard title="Monitoring preferences">

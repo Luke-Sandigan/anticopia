@@ -4,12 +4,13 @@ import type { NotificationPrefs } from '../../../data/teacherSettings'
 
 export function useNotificationPreferencesCardLogic() {
   const [preferences, setPreferences] = useState<NotificationPrefs>({ examUpdatesEmail: true, flaggedEventAlerts: true })
+  const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
     void fetchCurrentUser().then((user) => setPreferences(user.preferences.notifications)).catch((failure: unknown) => {
       setNotice(failure instanceof Error ? failure.message : 'Could not load notification preferences.')
-    })
+    }).finally(() => setLoading(false))
   }, [])
 
   function updatePreference(key: keyof NotificationPrefs, checked: boolean) {
@@ -25,5 +26,5 @@ export function useNotificationPreferencesCardLogic() {
     })
   }
 
-  return { preferences, notice, updatePreference }
+  return { loading, preferences, notice, updatePreference }
 }

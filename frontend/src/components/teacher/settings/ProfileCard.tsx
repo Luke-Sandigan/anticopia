@@ -1,3 +1,4 @@
+import { Skeleton } from '../../shared/Skeleton'
 import { ProfilePhoto } from '../../shared/ProfilePhoto'
 import { PrimaryButton } from '../../shared/Buttons'
 import { SettingsCard } from './SettingsCard'
@@ -7,7 +8,9 @@ const fieldClass = 'h-12 w-full rounded-xl border border-[#d5e0ec] bg-[#f4f8fc] 
 const labelClass = 'mb-2 block text-sm font-medium text-[#102d4b]'
 
 export function ProfileCard() {
-  const { profile, errors, notice, saving, updateField, saveProfile } = useProfileCardLogic()
+  const { loading, profile, errors, notice, saving, updateField, saveProfile } = useProfileCardLogic()
+
+  if (loading) return <Skeleton layout="form" />
 
   return (
     <SettingsCard title="Profile">

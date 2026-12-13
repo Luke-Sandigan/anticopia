@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../components/shared/Skeleton'
 import { useState } from 'react'
 import { Modal } from '../../../components/shared/Modal'
 import type { RosterStudent } from '../../../lib/classesApi'
@@ -21,7 +22,7 @@ export function TeacherClassDetailPage() {
       </header>
       {notice && <p className="class-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss notification">×</button></p>}
       {error && <p className="class-notice" role="alert">{error}</p>}
-      {loading ? <p role="status">Loading class roster…</p> : classItem && <>
+      {loading ? <Skeleton layout="records" /> : classItem && <>
       <section className="dashboard-panel">
         <h2>Class overview</h2>
         <Resource<{ summary: { studentCount: number; averageGrade: number | null; openFlagCount: number } }> key={rosterCount} path={'/classes/' + encodeURIComponent(classItem.id) + '/summary'}>

@@ -23,7 +23,7 @@ export function GradebookPage() {
   }
   return <Page title="Gradebook"><Selection classes>{id => {
     const path = '/classes/' + id + '/gradebook'
-    return <Resource<Book> path={path}>{(book, refresh) => <section className="dashboard-panel table-scroll">
+    return <Resource<Book> skeleton="records" path={path}>{(book, refresh) => <section className="dashboard-panel table-scroll">
       <div className="record-row"><h2>{book.rows.length} students · {book.exams.length} exams</h2>
         <input type="search" placeholder="Find a student" aria-label="Find a student" value={search} onChange={event => setSearch(event.target.value)} />
         <button onClick={() => download(path)}>Export CSV</button></div><p role="alert">{error}</p>

@@ -25,7 +25,7 @@ function Editor({ item, refresh }: { item?: Question; refresh: () => void }) {
       options: type === 'multiple_choice' ? String(fields.get('options')).split('\n').map(value => value.trim()).filter(Boolean) : [],
       correctAnswer: fields.get('answer') ?? undefined,
     })}>
-    {!item && <Resource<{ exams: Exam[] }> path="/exams?status=draft">{({ exams }) =>
+    {!item && <Resource<{ exams: Exam[] }> skeleton="field" path="/exams?status=draft">{({ exams }) =>
       <label>Add to exam<select name="exam"><option value="">Bank only</option>
         {exams.map(exam => <option key={exam.id} value={exam.id}>{exam.title} · {exam.classCode}</option>)}
       </select></label>}

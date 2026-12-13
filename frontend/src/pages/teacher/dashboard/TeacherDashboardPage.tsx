@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../components/shared/Skeleton'
 import { DashboardSidebar } from '../../../components/teacher/DashboardSidebar'
 import { DashboardStatCard } from '../../../components/teacher/DashboardStatCard'
 import { ExamSummaryPanel } from '../../../components/teacher/ExamSummaryPanel'
@@ -21,7 +22,7 @@ export function TeacherDashboardPage() {
           <p>Could not load the dashboard. {error}</p>
           <button type="button" className="table-action primary" onClick={retry}>Try again</button>
         </div>}
-        {!dashboard && !error && <p role="status">Loading dashboard…</p>}
+        {!dashboard && !error && <Skeleton layout="dashboard" />}
         {dashboard && <>
           <section className="dashboard-stats" aria-label="Teaching overview">
             {teacherDashboardStats(dashboard.stats).map((stat) => <DashboardStatCard key={stat.label} {...stat} />)}

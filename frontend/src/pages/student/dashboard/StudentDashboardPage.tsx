@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../components/shared/Skeleton'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Page } from '../../../lib/assessment'
@@ -22,7 +23,7 @@ export function StudentDashboardPage() {
 
   return <Page student title={user ? 'Welcome, ' + user.firstName : 'Dashboard'}>
     {error && <p role="alert">{error}</p>}
-    {loading ? <p>Loading classes…</p> : <>
+    {loading ? <Skeleton layout="dashboard" /> : <>
       <Records classCount={classes.length} />
       <div className="record-row"><h2>My classes</h2><Link to="/student/classes">Manage classes</Link></div>
       <ClassCards classes={classes} />

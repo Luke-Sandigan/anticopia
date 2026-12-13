@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../components/shared/Skeleton'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { authenticatedRequest } from '../../../lib/authApi'
@@ -103,7 +104,7 @@ function AttemptForm({ path }: { path: string }) {
   if (ended) return <Modal open title="Exam terminated" onClose={leave}>
     <p>{ended} You cannot resume this exam.</p><button onClick={leave}>Return to exams</button>
   </Modal>
-  if (!attempt) return <p>{message || 'Opening exam…'}</p>
+  if (!attempt) return message ? <p role="alert">{message}</p> : <Skeleton layout="cards" label="Opening exam" />
   const seconds = Math.ceil((Date.parse(attempt.expiresAt) - now) / 1000)
   return <section className="dashboard-panel">
     <h2>{attempt.title}</h2>
