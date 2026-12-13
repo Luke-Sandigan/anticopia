@@ -2,7 +2,7 @@ import { Skeleton } from '../../../components/shared/Skeleton'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { DashboardSidebar } from '../../../components/teacher/DashboardSidebar'
-import { fetchExamAlerts, type ExamAlert } from '../../../lib/teacherDashboardApi'
+import { eventLabel, fetchExamAlerts, type ExamAlert } from '../../../lib/teacherDashboardApi'
 
 export function ExamAlertsPage() {
   const { examId = '' } = useParams()
@@ -54,7 +54,7 @@ function ExamAlertsContent({ examId, studentId }: { examId: string; studentId: s
         {alerts && !alerts.length && <p>No alerts found{studentId ? ' for this student' : ' for this exam'}.</p>}
         {alerts && alerts.length > 0 && <ul>{alerts.map((alert) => <li key={alert.alertId}>
           <strong>{alert.studentName || 'Unknown student'}</strong>
-          <p>Event: {alert.eventType}</p>
+          <p>Event: {eventLabel(alert.eventType)}</p>
           <p>Details: {alert.details || 'No details provided'}</p>
           <p>Status: {alert.status}</p>
           <time dateTime={alert.createdAt}>{new Date(alert.createdAt).toLocaleString()}</time>

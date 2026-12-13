@@ -1,4 +1,4 @@
-import type { TeacherDashboard } from '../../lib/teacherDashboardApi'
+import { eventLabel, type TeacherDashboard } from '../../lib/teacherDashboardApi'
 import { Link } from 'react-router-dom'
 
 const alertTypes = new Map([
@@ -17,7 +17,7 @@ export function RecentAlertsPanel({ alerts }: { alerts: TeacherDashboard['alerts
       {alerts.length > 0 && <ul>{alerts.map((alert) => {
         const event = alertTypes.get(alert.type)
         const content = <>
-          <span className={`alert-type ${event?.tone ?? 'tab'}`}><i />{event?.label ?? 'Flagged activity'}</span>
+          <span className={`alert-type ${event?.tone ?? 'tab'}`}><i />{event?.label ?? eventLabel(alert.type)}</span>
           <strong>{alert.student}</strong>
           <p>{alert.details || event?.details || 'Activity flagged during the exam'}</p>
           <time dateTime={alert.createdAt}>{alertTime.format(new Date(alert.createdAt))}</time>

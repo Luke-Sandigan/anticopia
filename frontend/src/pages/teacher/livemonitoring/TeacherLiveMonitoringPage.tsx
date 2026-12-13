@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { Action, Page, Resource, Selection } from '../../../lib/assessment'
-import type { ExamAlert } from '../../../lib/teacherDashboardApi'
+import { eventLabel, type ExamAlert } from '../../../lib/teacherDashboardApi'
 
 type Monitor = {
   maxViolations: number | null
@@ -35,7 +35,7 @@ export function TeacherLiveMonitoringPage() {
       <aside className="dashboard-panel"><h2>Violation log</h2>
         <Resource<ExamAlert[]> poll path={'/dashboard/exams/' + id + '/alerts' + (studentId ? '?studentId=' + encodeURIComponent(studentId) : '')}>
           {alerts => <>{!alerts.length && <p>No violations recorded.</p>}{alerts.map(alert => <article className="event-box" key={alert.alertId}>
-            <strong>{alert.eventType.replaceAll('_', ' ')}</strong>
+            <strong>{eventLabel(alert.eventType)}</strong>
             <p>{alert.studentName ?? alert.studentId} · {alert.status}</p>
             {alert.details && <p>{alert.details}</p>}
             <time dateTime={alert.createdAt}>{new Date(alert.createdAt).toLocaleString()}</time>

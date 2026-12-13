@@ -14,6 +14,12 @@ export type ExamAlert = {
   eventType: string; details: string | null; status: string; createdAt: string
 }
 
+export function eventLabel(type: string) {
+  if (type === 'screenshot_attempt') return 'Screenshot shortcut detected'
+  const words = type.replaceAll('_', ' ').trim()
+  return words ? words[0].toUpperCase() + words.slice(1) : 'Flagged activity'
+}
+
 export async function fetchExamAlerts(examId: string, studentId: string | null, signal: AbortSignal): Promise<ExamAlert[] | 'student' | 'not-found' | null> {
   const token = window.sessionStorage.getItem(authTokenKey)
   if (!token) return null

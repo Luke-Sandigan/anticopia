@@ -21,6 +21,7 @@ function AttemptForm({ path }: { path: string }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [shortcutNotice, setShortcutNotice] = useState(false)
   const [ended, setEnded] = useState('')
   const [violations, setViolations] = useState(0)
   function updateStatus(data?: AttemptState) {
@@ -67,7 +68,7 @@ function AttemptForm({ path }: { path: string }) {
       }
     }, 1000)
     function report(type: string) {
-      if (controller.signal.aborted) return
+      if (controller.signal.aborted || Date.now() >= deadline) return
       void authenticatedRequest<AttemptState>(path + '/events', { method: 'POST', body: JSON.stringify({ type }), keepalive: true })
         .then(updateStatus)
         .catch(() => setMessage('Could not record monitoring event.'))
@@ -75,6 +76,30 @@ function AttemptForm({ path }: { path: string }) {
     function visibility() { if (document.hidden && attempt?.detectTabSwitches) report('tab_switch') }
     function copy() { report('copied_text') }
     function paste() { report('pasted_text') }
+    // Some browsers deliver Print Screen only on release. Count a down/up pair once.
+    let printScreenDown = false
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform)
+    function screenshotShortcut(event: KeyboardEvent) {
+      if (event.repeat || controller.signal.aborted || Date.now() >= deadline) return
+      const printScreen = event.key === 'PrintScreen' || event.code === 'PrintScreen'
+      if (printScreen) {
+        const released = event.type === 'keyup'
+        const alreadyReported = released && printScreenDown
+        printScreenDown = !released
+        if (alreadyReported) return
+      } else {
+        if (event.type !== 'keydown' || !event.metaKey || !event.shiftKey || event.altKey) return
+        const matches = mac
+          ? ['Digit3', 'Digit4', 'Digit5'].includes(event.code)
+          : !event.ctrlKey && (event.code === 'KeyS' || event.key.toLowerCase() === 's')
+        if (!matches) return
+      }
+      report('screenshot_attempt')
+      setConfirming(false)
+      setShortcutNotice(true)
+    }
+    document.addEventListener('keydown', screenshotShortcut)
+    document.addEventListener('keyup', screenshotShortcut)
     document.addEventListener('visibilitychange', visibility)
     document.addEventListener('copy', copy)
     document.addEventListener('paste', paste)
@@ -85,6 +110,8 @@ function AttemptForm({ path }: { path: string }) {
       document.removeEventListener('visibilitychange', visibility)
       document.removeEventListener('copy', copy)
       document.removeEventListener('paste', paste)
+      document.removeEventListener('keydown', screenshotShortcut)
+      document.removeEventListener('keyup', screenshotShortcut)
     }
   }, [path, attempt, ended])
   async function save(final: boolean) {
@@ -108,6 +135,10 @@ function AttemptForm({ path }: { path: string }) {
   const seconds = Math.ceil((Date.parse(attempt.expiresAt) - now) / 1000)
   return <section className="dashboard-panel">
     <h2>{attempt.title}</h2>
+    <Modal open={shortcutNotice} title="Screenshot shortcut detected" onClose={() => setShortcutNotice(false)}>
+      <p>Screenshot shortcuts are flagged for teacher review. This alert does not count toward your violation limit.</p>
+      <button type="button" onClick={() => setShortcutNotice(false)}>Return to exam</button>
+    </Modal>
     {attempt.maxViolations && <p>Violations: {violations} of {attempt.maxViolations}. Reaching the limit ends your exam.</p>}
     <Modal open={confirming} title="Submit exam?" onClose={() => setConfirming(false)}>
       <p>You cannot edit your answers after submission.</p>
@@ -115,7 +146,7 @@ function AttemptForm({ path }: { path: string }) {
         <button disabled={seconds <= 0} onClick={() => save(true)}>Submit answers</button></div>
     </Modal>
     <p>{seconds > 0 ? Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' sec remaining' : 'Time expired'}</p>
-    <p>Copy and paste events{attempt.detectTabSwitches ? ' and tab changes' : ''} are recorded.</p>
+    <p>Copy and paste events{attempt.detectTabSwitches ? ' and tab changes' : ''} are recorded. Screenshot shortcuts are flagged for review.</p>
     <fieldset disabled={busy || seconds <= 0}>
       {attempt.questions.map((q, index) => {
         const choices = q.type === 'True/false' ? ['True', 'False'] : q.choices

@@ -1,3 +1,4 @@
+import { eventLabel } from '../../../lib/teacherDashboardApi'
 import { Page, Resource, Selection, Stats } from '../../../lib/assessment'
 
 type Summary = { gradedSubmissions: number; average: number; passRate: number; highest: number; lowest: number }
@@ -22,7 +23,7 @@ export function ReportsPage() {
       </>}</Resource>
       <Resource<Integrity> path={'/exams/' + id + '/integrity-report'}>{({ summary }) => <>
         <h2>Integrity report</h2><p>{summary.totalFlags} flags across {summary.studentsFlagged} graded students</p>
-        {summary.byType.map(item => <p key={item.type}>{item.type} · {item.count}</p>)}
+        {summary.byType.map(item => <p key={item.type}>{eventLabel(item.type)} · {item.count}</p>)}
       </>}</Resource>
     </>}</Selection></section>
   </Page>
